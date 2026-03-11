@@ -99,10 +99,10 @@ export default function GlobalSync() {
                 </View>
 
                 <Text style={s.label}>DEPARTMENT</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[s.deptScroll, Platform.OS === 'web' && { scrollbarWidth: 'none', msOverflowStyle: 'none' } as any]} contentContainerStyle={s.deptContent}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[s.deptScroll, Platform.OS === 'web' && { overflow: 'auto', scrollbarWidth: 'none', msOverflowStyle: 'none' } as any]} contentContainerStyle={s.deptContent}>
                     {DEPT_LIST.map(d => (
-                        <Pressable key={d} style={({ pressed, hovered }: any) => [s.chip, dept === d && s.chipOn, (pressed || hovered) && { opacity: 0.8 }, { borderWidth: 1, borderColor: dept === d ? '#1D1D1F' : '#E5E7EB' }]} onPress={() => setDept(d)}>
-                            <Text style={[s.chipTxt, dept === d && s.chipTxtOn, { fontWeight: dept === d ? '800' : '600' }]} numberOfLines={1}>{d}</Text>
+                        <Pressable key={d} style={({ pressed, hovered }: any) => [s.chip, dept === d && s.chipOn, (pressed || hovered) && { opacity: 0.8 }, dept === d && s.chipActive, dept !== d && s.chipInactive]} onPress={() => setDept(d)}>
+                            <Text style={[s.chipTxt, dept === d && s.chipTxtOn]} numberOfLines={1}>{d}</Text>
                         </Pressable>
                     ))}
                 </ScrollView>
@@ -188,10 +188,12 @@ const s = StyleSheet.create({
     deptScroll: { maxHeight: 44 },
     deptContent: { alignItems: 'center', gap: 10, paddingRight: 4 },
     yearRow: { flexDirection: 'row', gap: 10 },
-    chip: { height: 38, borderRadius: 19, paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F5F7' },
+    chip: { height: 38, borderRadius: 19, paddingHorizontal: 16, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F5F5F7', borderWidth: 1, borderColor: 'transparent' },
     chipOn: { backgroundColor: '#1D1D1F' },
-    chipTxt: { color: '#86868B', fontWeight: '600', fontSize: 14, userSelect: 'none' } as any,
-    chipTxtOn: { color: '#FFFFFF' },
+    chipActive: { borderColor: '#1D1D1F', shadowColor: '#1D1D1F', shadowOpacity: 0.2, shadowRadius: 4, shadowOffset: { width: 0, height: 2 }, elevation: 2 },
+    chipInactive: { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB' },
+    chipTxt: { color: '#86868B', fontWeight: '600', fontSize: 13, userSelect: 'none' } as any,
+    chipTxtOn: { color: '#FFFFFF', fontWeight: '800' },
     input: { backgroundColor: '#F5F5F7', borderRadius: 16, padding: 16, color: '#1D1D1F', fontWeight: '500', fontSize: 16, marginBottom: 24 },
     applyBtn: { height: 56, borderRadius: 16, backgroundColor: '#1D1D1F', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10 },
     applyTxt: { color: '#FFFFFF', fontWeight: '600', fontSize: 15, letterSpacing: 0.5, userSelect: 'none' } as any,
