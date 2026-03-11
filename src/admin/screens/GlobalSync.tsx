@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
     View, Text, StyleSheet, Pressable, ScrollView,
-    ActivityIndicator, Alert, TextInput,
+    ActivityIndicator, Alert, TextInput, Platform
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { applyBulkPolicy, fetchPolicyHistory, runGlobalSync } from '../../api/admin';
@@ -99,10 +99,10 @@ export default function GlobalSync() {
                 </View>
 
                 <Text style={s.label}>DEPARTMENT</Text>
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.deptScroll} contentContainerStyle={s.deptContent}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} style={[s.deptScroll, Platform.OS === 'web' && { scrollbarWidth: 'none', msOverflowStyle: 'none' } as any]} contentContainerStyle={s.deptContent}>
                     {DEPT_LIST.map(d => (
-                        <Pressable key={d} style={({ pressed, hovered }: any) => [s.chip, dept === d && s.chipOn, (pressed || hovered) && { opacity: 0.6 }]} onPress={() => setDept(d)}>
-                            <Text style={[s.chipTxt, dept === d && s.chipTxtOn]} numberOfLines={1}>{d}</Text>
+                        <Pressable key={d} style={({ pressed, hovered }: any) => [s.chip, dept === d && s.chipOn, (pressed || hovered) && { opacity: 0.8 }, { borderWidth: 1, borderColor: dept === d ? '#1D1D1F' : '#E5E7EB' }]} onPress={() => setDept(d)}>
+                            <Text style={[s.chipTxt, dept === d && s.chipTxtOn, { fontWeight: dept === d ? '800' : '600' }]} numberOfLines={1}>{d}</Text>
                         </Pressable>
                     ))}
                 </ScrollView>
