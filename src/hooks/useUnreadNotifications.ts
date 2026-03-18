@@ -1,7 +1,6 @@
 // src/hooks/useUnreadNotifications.ts
 // Polls the backend every 30 seconds to keep the badge count live.
 import { useEffect, useRef, useState } from 'react';
-import { fetchUnreadCount } from '../api/notifications';
 
 /**
  * Returns the current unread notification count.
@@ -13,8 +12,8 @@ export function useUnreadCount(intervalMs = 30_000) {
 
     const refresh = async () => {
         try {
-            const n = await fetchUnreadCount();
-            setCount(n);
+            // const n = await fetchUnreadCount();
+            setCount(0);
         } catch {
             // silently ignore — user might not be logged in yet
         }

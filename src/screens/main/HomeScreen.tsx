@@ -7,6 +7,11 @@ import { useApp, MAX_SCANS_PER_DAY, POINTS_PER_SCAN, POINTS_PER_RP, MAX_RP_PER_M
 import { shadow } from "../../utils/shadow";
 import { useUnreadCount } from "../../hooks/useUnreadNotifications";
 
+// Helper function for number formatting
+const formatNum = (val: number, decimals: number = 0): number => {
+  return parseFloat(val.toFixed(decimals));
+};
+
 export default function HomeScreen() {
   const nav = useNavigation<any>();
   const { profile, impactPoints, walletRP, scansToday, logs, rpClaimedThisMonth, refreshUserData } = useApp();
@@ -19,15 +24,16 @@ export default function HomeScreen() {
   );
 
   const name = useMemo(() => {
-    const full = String(profile?.full_name || "Student").trim();
-    const first = full.split(/\s+/)[0] || "Student";
+    const full = String(profile?.full_name || profile?.name || "").trim();
+    const first = full.split(/\s+/)[0] || "...";
     return first;
-  }, [profile?.full_name]);
+  }, [profile?.full_name, profile?.name]);
 
   const todayIP = scansToday * POINTS_PER_SCAN;
-  const todayRPEarned = Math.min(Math.floor(todayIP / POINTS_PER_RP), 2);
+  const todayRPEarned = Math.min(Math.floor(todayIP / POINTS_PER_RP), Math.floor(MAX_SCANS_PER_DAY * POINTS_PER_SCAN / POINTS_PER_RP));
   const itemsLog = logs.length;
-  const co2 = useMemo(() => (itemsLog * 0.12).toFixed(1), [itemsLog]);
+  const co2 = useMemo(() => formatNum((itemsLog * 0.12), 1), [itemsLog]);
+  const maxRPToday = formatNum((MAX_SCANS_PER_DAY * POINTS_PER_SCAN / POINTS_PER_RP), 1);
 
   return (
     <SafeAreaView style={styles.app}>
@@ -63,10 +69,10 @@ export default function HomeScreen() {
           </Pressable>
 
           <Text style={home.bigLabel}>IMPACT SCORE</Text>
-          <Text style={home.bigValue}>{impactPoints}</Text>
+          <Text style={home.bigValue}>{formatNum(impactPoints, 0)}</Text>
 
           <View style={home.todayPill}>
-            <Text style={home.todayTxt}>+{todayIP} pts Today</Text>
+            <Text style={home.todayTxt}>+{formatNum(todayIP, 0)} pts Today</Text>
           </View>
 
           <View style={home.statsRow}>
@@ -77,7 +83,7 @@ export default function HomeScreen() {
 
             <View style={home.smallStat}>
               <Text style={home.smallLabel}>ITEMS LOG</Text>
-              <Text style={home.smallValue}>{itemsLog}</Text>
+              <Text style={home.smallValue}>{formatNum(itemsLog, 0)}</Text>
             </View>
           </View>
         </View>
@@ -93,7 +99,7 @@ export default function HomeScreen() {
           <View style={{ flex: 1 }}>
             <Text style={home.walletLabel}>REWARD WALLET</Text>
             <View style={{ flexDirection: "row", alignItems: "baseline", gap: 6 }}>
-              <Text style={home.walletValue}>{walletRP}</Text>
+              <Text style={home.walletValue}>{formatNum(walletRP, 0)}</Text>
               <Text style={home.walletRp}>RP</Text>
             </View>
           </View>
@@ -107,15 +113,15 @@ export default function HomeScreen() {
         <View style={home.countersRow}>
           <View style={home.counter}>
             <Text style={home.cLabel}>SCANS</Text>
-            <Text style={home.cVal}>{scansToday}/{MAX_SCANS_PER_DAY}</Text>
+            <Text style={home.cVal}>{formatNum(scansToday, 0)}/{formatNum(MAX_SCANS_PER_DAY, 0)}</Text>
           </View>
           <View style={home.counter}>
             <Text style={home.cLabel}>TODAY IP</Text>
-            <Text style={home.cVal}>{todayIP}/{MAX_SCANS_PER_DAY * POINTS_PER_SCAN}</Text>
+            <Text style={home.cVal}>{formatNum(todayIP, 0)}/{formatNum(MAX_SCANS_PER_DAY * POINTS_PER_SCAN, 0)}</Text>
           </View>
           <View style={home.counter}>
             <Text style={home.cLabel}>RP TODAY</Text>
-            <Text style={home.cVal}>{todayRPEarned}/{MAX_SCANS_PER_DAY * POINTS_PER_SCAN / POINTS_PER_RP}</Text>
+            <Text style={home.cVal}>{formatNum(todayRPEarned, 1)}/{maxRPToday}</Text>
           </View>
         </View>
 
@@ -123,7 +129,7 @@ export default function HomeScreen() {
         <View style={home.monthCard}>
           <View style={home.monthHeader}>
             <Text style={home.monthLbl}>MONTHLY RP</Text>
-            <Text style={home.monthVal}>{rpClaimedThisMonth}/{MAX_RP_PER_MONTH}</Text>
+            <Text style={home.monthVal}>{formatNum(rpClaimedThisMonth, 0)}/{formatNum(MAX_RP_PER_MONTH, 0)}</Text>
           </View>
           <View style={home.barBg}>
             <View style={[home.barFill, { width: `${Math.min(((rpClaimedThisMonth + (impactPoints / POINTS_PER_RP)) / MAX_RP_PER_MONTH) * 100, 100)}%` as any }]} />

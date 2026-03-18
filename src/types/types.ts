@@ -55,28 +55,29 @@ export type ScanLog = {
   id: string;
   userId: string;
   barcode: string;
-  source: "camera" | "manual";
-  createdAt: string; // ISO
-  valid: boolean;
-  reason?: ScanReason | string;
-  awardedImpact: number;
+  source: "camera" | "manual" | string;
+  createdAt: string;
+  created_at?: string;
+  valid?: boolean;
+  reason?: string;
+  awardedImpact?: number;
   item?: ItemMeta;
-
-  // Backward compatibility with UI components
-  at?: number | string;
-  scanTimestamp?: number | string;
+  scannedAt?: string;
   itemName?: string;
-  code?: string;
-  points?: number;
+  product_name?: string;
   brand?: string;
   category?: string;
   packSize?: string;
   mrp?: string | number;
-  manufactureDate?: string;
   expiryDate?: string;
   recycleTip?: string;
   scanSource?: string;
   notes?: string;
+  points?: number;
+  rp_earned?: number;
+  code?: string;
+  at?: number | string;
+  scanTimestamp?: number | string;
 };
 
 export type User = {
@@ -103,3 +104,25 @@ export type BulkPolicy = {
   year?: Year | "ALL";
   addRP: number;
 };
+
+export interface Profile {
+  id: string;
+  email: string;
+  name: string;
+  full_name?: string;
+  role: 'student' | 'admin' | 'STUDENT' | 'ADMIN';
+  dept?: string;
+  year?: number | string;
+  rollNo?: string;
+  roll_no?: string;
+  status: string;
+  barcode?: string;
+  color?: string;
+}
+
+export interface ClaimLog {
+  id: string;
+  rpClaimed: number;
+  dateTime: string;
+  pointsDeducted?: number;
+}

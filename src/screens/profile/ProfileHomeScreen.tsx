@@ -17,7 +17,7 @@ export default function ProfileHomeScreen() {
         if (!logs.length) return 0;
         const daySet = new Set<string>();
         for (const l of logs) {
-            const d = new Date(l.created_at);
+            const d = new Date(l.created_at || l.createdAt);
             const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
             daySet.add(key);
         }

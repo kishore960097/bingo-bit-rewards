@@ -1,8 +1,13 @@
 import React, { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View, KeyboardAvoidingView, Platform, ScrollView } from "react-native";
+import { useNavigation } from "@react-navigation/native";
+import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useApp } from "../../context/AppContext";
+import { shadow } from "../../utils/shadow";
 
 export default function SignInScreen() {
+  const nav = useNavigation<any>();
   const { signIn } = useApp();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -32,7 +37,7 @@ export default function SignInScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: "#0B0B0B" }}
+      style={{ flex: 1, backgroundColor: "#FFFFFF" }}
       behavior={Platform.OS === "ios" ? "padding" : undefined}
     >
       <ScrollView
@@ -40,7 +45,21 @@ export default function SignInScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
-        <Text style={s.title}>Sign In</Text>
+        <View style={s.topBar}>
+          <Pressable onPress={() => nav.goBack()} style={({ pressed }) => [s.back, pressed && { opacity: 0.7 }]}>
+            <Feather name="arrow-left" size={22} color="#0B1220" />
+          </Pressable>
+        </View>
+
+        <View style={s.logoCenterBlock}>
+          <View style={s.authLogo}>
+            <LinearGradient colors={["#28C75A", "#1DAB4B"]} style={s.brandIconBg}>
+              <Text style={s.brandIconTxt}>B</Text>
+            </LinearGradient>
+          </View>
+          <Text style={s.title}>Welcome Back</Text>
+          <Text style={s.subTitle}>Sign in to your account</Text>
+        </View>
 
         {!!errorMsg && (
           <View style={s.errorBox}>
@@ -48,13 +67,13 @@ export default function SignInScreen() {
           </View>
         )}
 
-        <Text style={s.lbl}>Email</Text>
+        <Text style={s.lbl}>CAMPUS EMAIL / ADMIN</Text>
         <TextInput
           value={email}
           onChangeText={(v) => { setEmail(v); setErrorMsg(""); }}
           autoCapitalize="none"
           placeholder="name@bitsathy.ac.in"
-          placeholderTextColor="#555"
+          placeholderTextColor="#A7B2C5"
           style={s.input}
           editable={!loading}
           keyboardType="email-address"
@@ -62,13 +81,13 @@ export default function SignInScreen() {
           returnKeyType="next"
         />
 
-        <Text style={s.lbl}>Password</Text>
+        <Text style={s.lbl}>PASSWORD</Text>
         <TextInput
           value={password}
           onChangeText={(v) => { setPassword(v); setErrorMsg(""); }}
           secureTextEntry
-          placeholder="••••••"
-          placeholderTextColor="#555"
+          placeholder="••••••••"
+          placeholderTextColor="#A7B2C5"
           style={s.input}
           editable={!loading}
           returnKeyType="done"
@@ -81,7 +100,7 @@ export default function SignInScreen() {
           disabled={loading}
         >
           {loading ? (
-            <ActivityIndicator color="#0B1220" />
+            <ActivityIndicator color="#fff" />
           ) : (
             <Text style={s.btntxt}>SIGN IN</Text>
           )}
@@ -94,43 +113,66 @@ export default function SignInScreen() {
 const s = StyleSheet.create({
   wrap: {
     flexGrow: 1,
-    backgroundColor: "#0B0B0B",
+    backgroundColor: "#FFFFFF",
     padding: 24,
-    justifyContent: "center",
+    paddingTop: Platform.OS === "android" ? 40 : 60,
     paddingBottom: 60,
   },
-  title: { color: "#fff", fontSize: 26, fontWeight: "900", marginBottom: 24, letterSpacing: 0.5 },
-  lbl: { color: "#CFCFCF", fontWeight: "800", marginBottom: 8, marginTop: 14, fontSize: 13 },
-  input: {
-    backgroundColor: "#141414",
-    borderColor: "#2A2A2A",
-    borderWidth: 1,
+  topBar: {
+    marginBottom: 20,
+  },
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#F1F5F9",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoCenterBlock: { alignItems: "flex-start", marginBottom: 32 },
+  authLogo: {
+    width: 48,
+    height: 48,
     borderRadius: 14,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    color: "#fff",
-    fontSize: 15,
+    ...shadow({ color: "#28C75A", opacity: 0.3, radius: 8, offsetY: 4, elevation: 6 }),
+    marginBottom: 16,
+  },
+  brandIconBg: { flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  brandIconTxt: { color: '#fff', fontSize: 24, fontWeight: '900' },
+  title: { color: "#0B1220", fontSize: 28, fontWeight: "900", letterSpacing: 0.5 },
+  subTitle: { color: "#64748B", fontSize: 14, fontWeight: "600", marginTop: 4 },
+
+  lbl: { color: "#94A3B8", fontWeight: "900", fontSize: 11, letterSpacing: 1.5, marginBottom: 8, marginTop: 16 },
+  input: {
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    color: "#0B1220",
+    fontSize: 16,
     fontWeight: "600",
   },
   btn: {
-    marginTop: 24,
+    marginTop: 32,
     backgroundColor: "#28C75A",
-    padding: 16,
-    borderRadius: 14,
+    borderRadius: 16,
     alignItems: "center",
-    minHeight: 52,
+    height: 56,
     justifyContent: "center",
+    ...shadow({ color: "#28C75A", opacity: 0.3, radius: 10, offsetY: 4, elevation: 4 })
   },
-  btnDisabled: { opacity: 0.6 },
-  btntxt: { color: "#fff", fontWeight: "900", fontSize: 15, letterSpacing: 1.5 },
+  btnDisabled: { backgroundColor: "#A7F3D0", elevation: 0, shadowOpacity: 0 },
+  btntxt: { color: "#fff", fontWeight: "900", fontSize: 16, letterSpacing: 1.5 },
   errorBox: {
-    backgroundColor: "rgba(239, 68, 68, 0.10)",
+    backgroundColor: "rgba(239, 68, 68, 0.08)",
     borderWidth: 1,
-    borderColor: "rgba(239, 68, 68, 0.35)",
+    borderColor: "rgba(239, 68, 68, 0.2)",
     borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    marginBottom: 16,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    marginBottom: 8,
   },
   errorTxt: { color: "#EF4444", fontWeight: "700", fontSize: 13, lineHeight: 20 },
 });

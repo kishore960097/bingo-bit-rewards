@@ -45,7 +45,9 @@ export default function RewardsCenterScreen() {
 
   const currentYear = useMemo(() => String(new Date().getFullYear()), []);
   const rpClaimedThisYear = useMemo(() => {
-    return claims.filter((c: any) => c.yearKey === currentYear).reduce((acc: number, c: any) => acc + c.rpClaimed, 0);
+    return claims
+      .filter((c: any) => c.dateTime && new Date(c.dateTime).getFullYear() === Number(currentYear))
+      .reduce((acc: number, c: any) => acc + c.rpClaimed, 0);
   }, [claims, currentYear]);
 
   return (
@@ -159,7 +161,7 @@ export default function RewardsCenterScreen() {
                   </View>
                   <View style={s.txInfo}>
                     <Text style={s.txTitle}>Claimed RPS</Text>
-                    <Text style={s.txSub}>{dateStr} • {c.ipUsed} IP Converted</Text>
+                    <Text style={s.txSub}>{dateStr} • {(c as any).pointsDeducted ?? '-'} IP Converted</Text>
                   </View>
                   <Text style={s.txVal}>+{c.rpClaimed} RP</Text>
                 </View>

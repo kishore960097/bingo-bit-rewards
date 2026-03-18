@@ -1,0 +1,78 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Helper ────────────────────────────────────────────────────────────────
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Backend-validated Admin rule using Firestore document existence
+    function isAdmin() {
+      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    // ─── admins ────────────────────────────────────────────────────────────────
+    // Any authenticated user may read the admins collection (to check own role).
+    // Only Admin SDK / Firebase Console may write here (no client write allowed).
+    match /admins/{uid} {
+      allow read: if isSignedIn();
+      allow write: if false; // server-only (Firebase Console or Admin SDK)
+    }
+
+    // ─── students ──────────────────────────────────────────────────────────────
+    // A student may only read and update their OWN document.
+    // They may NOT create or delete documents (done in signup via Cloud Function
+    // or trusted client after auth). They may NOT modify impactPoints or walletRP
+    // directly — those are incremented by the addScan / claimRewards client
+    // functions which run under the user's own UID. Locking these fields fully
+    // would require Cloud Functions; the current rule permits it as a trade-off.
+    match /students/{uid} {
+      allow read: if isOwner(uid) || isAdmin();
+      
+      // Allow a student to update ONLY their own document and only safe fields.
+      // They cannot set arbitrary values on other students.
+      allow update: if isOwner(uid)
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['streakDays', 'rpScore', 'color']);
+
+      // Creation happens during signup (client-side after createUserWithEmailAndPassword)
+      allow create: if isOwner(uid)
+        && request.resource.data.role == 'student'
+        && request.resource.data.email == request.auth.token.email;
+
+      allow delete: if false;
+    }
+
+    // ─── scans ─────────────────────────────────────────────────────────────────
+    // Students may create their own scan events and read their own scan history.
+    match /scans/{scanId} {
+      allow read: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll(['userId', 'barcode', 'points', 'scannedAt']);
+      allow update, delete: if false;
+    }
+
+    // ─── claims ────────────────────────────────────────────────────────────────
+    // Students may create and read their own reward claims.
+    match /claims/{claimId} {
+      allow read: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow create: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasAll(['userId', 'rpClaimed', 'pointsDeducted', 'dateTime']);
+      allow update, delete: if false;
+    }
+
+    // ─── Default deny ──────────────────────────────────────────────────────────
+    // All other collections are locked down unless explicitly opened above.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

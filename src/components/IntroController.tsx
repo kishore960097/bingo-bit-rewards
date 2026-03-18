@@ -1,52 +1,77 @@
 import React, { useState, useEffect } from 'react';
 import { View, StyleSheet, Platform } from 'react-native';
-import Animated, { useSharedValue, useAnimatedStyle, withTiming, runOnJS } from 'react-native-reanimated';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import LoadingScreen from '../screens/LoadingScreen';
 import { useApp } from '../context/AppContext';
+
+// Only import Reanimated on native — it causes web bundle failures.
+let AnimatedRN: any = null;
+let _useSharedValue: any = null;
+let _useAnimatedStyle: any = null;
+let _withTiming: any = null;
+let _runOnJS: any = null;
+
+if (Platform.OS !== 'web') {
+    const Reanimated = require('react-native-reanimated');
+    // v3: Animated is a named export; v4: it's the default
+    AnimatedRN = Reanimated.Animated || Reanimated.default;
+    _useSharedValue = Reanimated.useSharedValue;
+    _useAnimatedStyle = Reanimated.useAnimatedStyle;
+    _withTiming = Reanimated.withTiming;
+    _runOnJS = Reanimated.runOnJS;
+}
 
 interface Props {
     children: React.ReactNode;
 }
 
 const SPLASH_PLAYED_KEY = 'bingo_splash_has_played';
-// Reduced from 10000ms to 2500ms — the 10s splash was making Expo Go feel stuck/unresponsive.
-// On web the app enters mock mode instantly so splash is skipped entirely there.
-const SPLASH_DURATION = 7000;
+const SPLASH_DURATION = 3000;
 
 export default function IntroController({ children }: Props) {
     const { justLoggedOut } = useApp();
+
+    // On web, skip the splash entirely — just render children immediately.
+    if (Platform.OS === 'web') {
+        return <View style={styles.container}>{children}</View>;
+    }
+
+    return (
+        <NativeIntroController justLoggedOut={justLoggedOut}>
+            {children}
+        </NativeIntroController>
+    );
+}
+
+interface NativeProps {
+    children: React.ReactNode;
+    justLoggedOut: boolean;
+}
+
+function NativeIntroController({ children, justLoggedOut }: NativeProps) {
     const [isRendered, setIsRendered] = useState(true);
     const [shouldShowSplash, setShouldShowSplash] = useState(true);
-    const opacity = useSharedValue(1);
+    const opacity = _useSharedValue(1);
 
-    // Check if splash has been shown before and skip it on return visits
     useEffect(() => {
         const checkSplashStatus = async () => {
             try {
-                // If user just logged out, always show splash again
                 if (justLoggedOut) {
                     setShouldShowSplash(true);
                     return;
                 }
-
-                // Check if splash was already played
                 const hasPlayed = await AsyncStorage.getItem(SPLASH_PLAYED_KEY);
                 if (hasPlayed === 'true') {
-                    // Splash already shown on first app launch - skip it
                     setIsRendered(false);
                     setShouldShowSplash(false);
                 } else {
-                    // First app launch - show splash
                     setShouldShowSplash(true);
                 }
             } catch (err) {
                 console.error('Error checking splash status:', err);
-                // On error, show splash anyway
                 setShouldShowSplash(true);
             }
         };
-
         checkSplashStatus();
     }, [justLoggedOut]);
 
@@ -59,47 +84,32 @@ export default function IntroController({ children }: Props) {
         }
     };
 
-    // Run the splash animation for exactly 10 seconds on cold start
     useEffect(() => {
         if (!shouldShowSplash || !isRendered) return;
-
-        // After duration, fade out the splash
         const timer = setTimeout(() => {
-            opacity.value = withTiming(0, { duration: 500 }, (finished) => {
+            opacity.value = _withTiming(0, { duration: 500 }, (finished: boolean) => {
                 if (finished) {
-                    runOnJS(completeSplash)();
+                    _runOnJS(completeSplash)();
                 }
             });
         }, SPLASH_DURATION);
-
         return () => clearTimeout(timer);
     }, [shouldShowSplash, isRendered]);
 
-    const animatedOverlayStyle = useAnimatedStyle(() => ({
+    const animatedOverlayStyle = _useAnimatedStyle(() => ({
         opacity: opacity.value,
     }));
 
     return (
         <View style={styles.container}>
-            {/* 
-            Render children immediately so AppContext hydration occurs in the background
-            and navigation routing settles. This ensures a seamless transition with no
-            white screen or delay.
-            */}
             {children}
-
-            {/* 
-            Absolute overlay rendering the 5-second splash on first app launch.
-            pointerEvents="auto" prevents touches from passing through while active.
-            On return visits, this is skipped entirely.
-            */}
             {isRendered && (
-                <Animated.View
+                <AnimatedRN.View
                     style={[StyleSheet.absoluteFill, styles.overlay, animatedOverlayStyle]}
                     pointerEvents="auto"
                 >
                     <LoadingScreen />
-                </Animated.View>
+                </AnimatedRN.View>
             )}
         </View>
     );

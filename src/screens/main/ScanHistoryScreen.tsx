@@ -4,23 +4,21 @@ import { View, Text, StyleSheet, Pressable, FlatList, Platform } from "react-nat
 import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useApp, ScanLog } from "../../context/AppContext";
-import LogDetailModal from "../../components/LogDetailModal";
 
 export default function ScanHistoryScreen() {
     const nav = useNavigation<any>();
     const { logs } = useApp();
-    const [detail, setDetail] = useState<ScanLog | null>(null);
     const sorted = useMemo(() => {
-        return [...logs].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+        return [...logs].sort((a, b) => new Date(b.created_at || b.createdAt).getTime() - new Date(a.created_at || a.createdAt).getTime());
     }, [logs]);
 
     const renderItem = ({ item }: { item: ScanLog }) => {
-        const d = new Date(item.created_at);
+        const d = new Date(item.created_at || item.createdAt);
         const time = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
         const dateStr = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
 
         return (
-            <Pressable onPress={() => setDetail(item)} style={s.logCard}>
+            <Pressable onPress={() => nav.navigate('ScanDetails' as never, { logId: item.id } as never)} style={s.logCard}>
                 <View style={s.logDot} />
                 <View style={{ flex: 1 }}>
                     <Text style={s.logName}>{item.product_name || item.barcode}</Text>
@@ -62,8 +60,6 @@ export default function ScanHistoryScreen() {
                     showsVerticalScrollIndicator={false}
                 />
             )}
-
-            <LogDetailModal visible={!!detail} log={detail} onClose={() => setDetail(null)} />
         </View>
     );
 }

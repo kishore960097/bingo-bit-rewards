@@ -5,8 +5,10 @@ import {
 } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useApp } from "../../context/AppContext";
 import { Dept, Year } from "../../types/types";
+import { shadow } from "../../utils/shadow";
 
 const YEARS: Year[] = [1, 2, 3, 4];
 
@@ -67,14 +69,23 @@ export default function JoinBitScreen() {
   }
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "#F6FAFF" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+    <KeyboardAvoidingView style={{ flex: 1, backgroundColor: "#FFFFFF" }} behavior={Platform.OS === "ios" ? "padding" : undefined}>
       <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <Pressable onPress={() => nav.goBack()} style={s.back}>
-          <Feather name="arrow-left" size={20} color="#0B1220" />
-        </Pressable>
+        <View style={s.topBar}>
+          <Pressable onPress={() => nav.goBack()} style={({ pressed }) => [s.back, pressed && { opacity: 0.7 }]}>
+            <Feather name="arrow-left" size={22} color="#0B1220" />
+          </Pressable>
+        </View>
 
-        <Text style={s.title}>CREATE ACCOUNT</Text>
-        <Text style={s.sub}>Enter identity details during account creation</Text>
+        <View style={s.logoCenterBlock}>
+          <View style={s.authLogo}>
+            <LinearGradient colors={["#28C75A", "#1DAB4B"]} style={s.brandIconBg}>
+              <Text style={s.brandIconTxt}>B</Text>
+            </LinearGradient>
+          </View>
+          <Text style={s.title}>Create Account</Text>
+          <Text style={s.subTitle}>Enter details to join Bingo Bit Rewards</Text>
+        </View>
 
         {!!errorMsg && (
           <View style={s.errorBox}>
@@ -118,7 +129,7 @@ export default function JoinBitScreen() {
         <Text style={s.label}>PASSWORD</Text>
         <TextInput value={password} onChangeText={setPassword} placeholder="Min 4 chars" placeholderTextColor="#A7B2C5" style={s.input} secureTextEntry editable={!loading} />
 
-        <Pressable style={[s.btn, btnDisabled && s.btnDisabled]} onPress={onCreate} disabled={btnDisabled}>
+        <Pressable style={({ pressed }) => [s.btn, btnDisabled && s.btnDisabled, pressed && { opacity: 0.85 }]} onPress={onCreate} disabled={btnDisabled}>
           {loading ? <ActivityIndicator color="#fff" /> : <Text style={s.btnTxt}>CREATE ACCOUNT</Text>}
         </Pressable>
       </ScrollView>
@@ -127,21 +138,66 @@ export default function JoinBitScreen() {
 }
 
 const s = StyleSheet.create({
-  content: { padding: 24, paddingBottom: 60, paddingTop: Platform.OS === "android" ? 40 : 60 },
-  back: { width: 44, height: 44, borderRadius: 22, backgroundColor: "#fff", alignItems: "center", justifyContent: "center", marginBottom: 24, elevation: 1 },
-  title: { fontSize: 24, fontWeight: "900", color: "#0B1220", letterSpacing: 0.5 },
-  sub: { color: "#64748B", fontSize: 13, fontWeight: "600", marginTop: 4, marginBottom: 24 },
-  label: { color: "#94A3B8", fontWeight: "900", fontSize: 11, letterSpacing: 1.5, marginBottom: 8, marginTop: 12 },
-  input: { backgroundColor: "#fff", borderWidth: 1, borderColor: "#E2E8F0", borderRadius: 14, padding: 14, fontSize: 15, fontWeight: "600", color: "#0B1220", elevation: 1 },
-  chipGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: { paddingVertical: 10, paddingHorizontal: 16, backgroundColor: "#fff", borderRadius: 12, borderWidth: 1, borderColor: "#E2E8F0" },
-  chipDept: { paddingVertical: 8, paddingHorizontal: 12, backgroundColor: "#fff", borderRadius: 10, borderWidth: 1, borderColor: "#E2E8F0" },
-  chipActive: { backgroundColor: "#22C55E", borderColor: "#22C55E" },
-  chipTxt: { color: "#64748B", fontWeight: "700", fontSize: 13 },
-  chipTxtActive: { color: "#0B1220" },
-  btn: { backgroundColor: "#22C55E", borderRadius: 16, height: 56, alignItems: "center", justifyContent: "center", marginTop: 32, elevation: 2 },
-  btnDisabled: { backgroundColor: "#CBD5E1" },
-  btnTxt: { color: "#0B1220", fontWeight: "900", fontSize: 16, letterSpacing: 1 },
-  errorBox: { backgroundColor: "rgba(239, 68, 68, 0.1)", borderWidth: 1, borderColor: "rgba(239, 68, 68, 0.3)", borderRadius: 10, paddingVertical: 8, paddingHorizontal: 12, marginBottom: 12, marginTop: 4 },
-  errorTxt: { color: "#EF4444", fontWeight: "700", fontSize: 13, textAlign: "center" },
+  content: { padding: 24, paddingBottom: 60, paddingTop: Platform.OS === "android" ? 40 : 60, flexGrow: 1, backgroundColor: "#FFFFFF" },
+  topBar: { marginBottom: 20 },
+  back: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#F1F5F9",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoCenterBlock: { alignItems: "flex-start", marginBottom: 32 },
+  authLogo: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    ...shadow({ color: "#28C75A", opacity: 0.3, radius: 8, offsetY: 4, elevation: 6 }),
+    marginBottom: 16,
+  },
+  brandIconBg: { flex: 1, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  brandIconTxt: { color: '#fff', fontSize: 24, fontWeight: '900' },
+  title: { color: "#0B1220", fontSize: 28, fontWeight: "900", letterSpacing: 0.5 },
+  subTitle: { color: "#64748B", fontSize: 14, fontWeight: "600", marginTop: 4 },
+
+  label: { color: "#94A3B8", fontWeight: "900", fontSize: 11, letterSpacing: 1.5, marginBottom: 8, marginTop: 16 },
+  input: {
+    backgroundColor: "#F8FAFC",
+    borderWidth: 1,
+    borderColor: "#E2E8F0",
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    color: "#0B1220",
+    fontSize: 16,
+    fontWeight: "600",
+  },
+  chipGrid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  chip: { paddingVertical: 12, paddingHorizontal: 18, backgroundColor: "#F8FAFC", borderRadius: 14, borderWidth: 1, borderColor: "#E2E8F0" },
+  chipDept: { paddingVertical: 10, paddingHorizontal: 14, backgroundColor: "#F8FAFC", borderRadius: 12, borderWidth: 1, borderColor: "#E2E8F0" },
+  chipActive: { backgroundColor: "#28C75A", borderColor: "#28C75A" },
+  chipTxt: { color: "#64748B", fontWeight: "800", fontSize: 13 },
+  chipTxtActive: { color: "#fff" },
+  btn: {
+    marginTop: 32,
+    backgroundColor: "#28C75A",
+    borderRadius: 16,
+    alignItems: "center",
+    height: 56,
+    justifyContent: "center",
+    ...shadow({ color: "#28C75A", opacity: 0.3, radius: 10, offsetY: 4, elevation: 4 })
+  },
+  btnDisabled: { backgroundColor: "#A7F3D0", elevation: 0, shadowOpacity: 0 },
+  btnTxt: { color: "#fff", fontWeight: "900", fontSize: 16, letterSpacing: 1.5 },
+  errorBox: {
+    backgroundColor: "rgba(239, 68, 68, 0.08)",
+    borderWidth: 1,
+    borderColor: "rgba(239, 68, 68, 0.2)",
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    marginBottom: 8,
+  },
+  errorTxt: { color: "#EF4444", fontWeight: "700", fontSize: 13, lineHeight: 20 },
 });

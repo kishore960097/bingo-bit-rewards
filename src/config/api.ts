@@ -6,5 +6,5 @@ import { Platform } from 'react-native';
 export const API_BASE_URL: string =
     process.env.EXPO_PUBLIC_API_URL ||
     (Platform.OS === 'web'
-        ? 'http://localhost:4000/api'
-        : 'http://10.157.208.72:4000/api'); // Correct LAN IP for Expo Go
+        ? 'http://127.0.0.1:4000/api'
+        : 'http://10.10.180.232:4000/api'); // Updated LAN IP for Expo Go

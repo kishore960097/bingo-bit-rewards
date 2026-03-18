@@ -1,12 +1,11 @@
 // src/config/roles.ts
 // Role constants — must stay UPPERCASE to match the DB check constraint.
-// IMPORTANT: this email list MUST match the list inside the Supabase trigger
-//            (public.handle_new_user) exactly.
+// IMPORTANT: this email list MUST match the list in Firestore role assignment logic.
 
 export type AppRole = 'ADMIN' | 'STUDENT';
 
 /** Emails that receive the ADMIN role at sign-up.
- *  Keep in sync with the DB trigger (supabase SQL step 2). */
+ *  Keep in sync with Firebase Auth and Firestore role assignment. */
 export const ADMIN_EMAILS: string[] = [
     'admin@bingo.edu',
     'kishorecjd@gmail.com',

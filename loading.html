@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BINGO BIT - Loading</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            width: 100%;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #0a1628 0%, #0d2137 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Circuit board pattern background */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(0deg, transparent 24%, rgba(0, 180, 120, 0.05) 25%, rgba(0, 180, 120, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 180, 120, 0.05) 75%, rgba(0, 180, 120, 0.05) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(0, 180, 120, 0.05) 25%, rgba(0, 180, 120, 0.05) 26%, transparent 27%, transparent 74%, rgba(0, 180, 120, 0.05) 75%, rgba(0, 180, 120, 0.05) 76%, transparent 77%, transparent);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 40px;
+        }
+
+        .logo-wrapper {
+            position: relative;
+            width: 160px;
+            height: 160px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Outer orbit ring */
+        .orbit-outer {
+            position: absolute;
+            width: 160px;
+            height: 160px;
+            border: 1px solid rgba(0, 180, 120, 0.3);
+            border-radius: 50%;
+            animation: rotateOuter 20s linear infinite;
+        }
+
+        /* Middle orbit ring (with dot) */
+        .orbit-middle {
+            position: absolute;
+            width: 140px;
+            height: 140px;
+            border: 1px solid rgba(0, 180, 120, 0.2);
+            border-radius: 50%;
+            animation: rotateMiddle 3s linear infinite;
+        }
+
+        /* Orange dot */
+        .orbit-dot {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: #FF7A3D;
+            border-radius: 50%;
+            top: -6px;
+            left: 50%;
+            transform: translateX(-50%);
+            box-shadow: 0 0 12px rgba(255, 122, 61, 0.8);
+        }
+
+        /* Logo box */
+        .logo-box {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, #22C55E 0%, #16A34A 100%);
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            font-weight: 800;
+            color: white;
+            box-shadow: 0 0 40px rgba(34, 197, 94, 0.4);
+            animation: logoPulse 2.5s ease-in-out infinite;
+            z-index: 10;
+        }
+
+        @keyframes rotateOuter {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes rotateMiddle {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(-360deg);
+            }
+        }
+
+        @keyframes logoPulse {
+            0%, 100% {
+                transform: scale(1);
+                box-shadow: 0 0 40px rgba(34, 197, 94, 0.4);
+            }
+            50% {
+                transform: scale(1.05);
+                box-shadow: 0 0 60px rgba(34, 197, 94, 0.6);
+            }
+        }
+
+        .text-section {
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        .brand {
+            font-size: 52px;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            color: white;
+            margin-bottom: 8px;
+        }
+
+        .brand-alt {
+            color: #22C55E;
+            font-size: 48px;
+        }
+
+        .brand-rewards {
+            font-size: 20px;
+            font-weight: 600;
+            letter-spacing: 4px;
+            color: rgba(180, 180, 190, 0.5);
+            margin-top: 6px;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: rgba(150, 160, 180, 0.7);
+            margin-top: 16px;
+            letter-spacing: 0.3px;
+        }
+
+        .progress-section {
+            margin-top: 50px;
+            width: 100%;
+            max-width: 280px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .initializing-text {
+            font-size: 12px;
+            color: rgba(150, 160, 180, 0.7);
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            animation: blink 2s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% {
+                opacity: 0.4;
+            }
+            50% {
+                opacity: 1;
+            }
+        }
+
+        .progress-bar-container {
+            width: 100%;
+            height: 3px;
+            background: rgba(0, 180, 120, 0.15);
+            border-radius: 2px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #22C55E 0%, #10B981 100%);
+            border-radius: 2px;
+            width: 0%;
+            animation: fillProgress 5s ease-out forwards;
+            box-shadow: 0 0 15px rgba(34, 197, 94, 0.6);
+        }
+
+        @keyframes fillProgress {
+            0% {
+                width: 0%;
+            }
+            100% {
+                width: 100%;
+            }
+        }
+
+        .footer {
+            position: absolute;
+            bottom: 24px;
+            text-align: center;
+            width: 100%;
+            font-size: 11px;
+            color: rgba(120, 130, 150, 0.6);
+            letter-spacing: 0.5px;
+        }
+
+        .footer-main {
+            margin-bottom: 4px;
+        }
+
+        .footer-copyright {
+            font-size: 10px;
+            color: rgba(80, 90, 110, 0.5);
+        }
+
+        /* Fade out animation */
+        @keyframes fadeOut {
+            0% {
+                opacity: 1;
+            }
+            100% {
+                opacity: 0;
+            }
+        }
+
+        .fade-out {
+            animation: fadeOut 0.8s ease-out forwards;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="loadingContainer">
+        <div class="logo-wrapper">
+            <div class="orbit-outer"></div>
+            <div class="orbit-middle">
+                <div class="orbit-dot"></div>
+            </div>
+            <div class="logo-box">B</div>
+        </div>
+
+        <div class="text-section">
+            <div class="brand">
+                BINGO <span class="brand-alt">│ BIT</span>
+            </div>
+            <div class="brand-rewards">REWARDS</div>
+            <div class="subtitle">Campus Rewards & Impact Tracker</div>
+        </div>
+
+        <div class="progress-section">
+            <div class="initializing-text">Initializing...</div>
+            <div class="progress-bar-container">
+                <div class="progress-bar-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="footer-main">v1.0.0 · BIT Campus ECO-NODE</div>
+        <div class="footer-copyright">© 2024 BINGO. All rights reserved.</div>
+    </div>
+
+    <script>
+        setTimeout(() => {
+            const container = document.getElementById('loadingContainer');
+            container.classList.add('fade-out');
+            
+            setTimeout(() => {
+                // Call onLoadComplete if it exists (for integration)
+                if (typeof onLoadComplete === 'function') {
+                    onLoadComplete();
+                } else {
+                    // Default redirect
+                    window.location.href = 'index.html';
+                }
+            }, 800);
+        }, 5000);
+    </script>
+</body>
+</html>

@@ -1,4 +1,3 @@
-// src/screens/main/NotificationInboxScreen.tsx
 import React, { useCallback, useEffect, useState } from 'react';
 import {
     View, Text, StyleSheet, FlatList, Pressable,
@@ -6,8 +5,18 @@ import {
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import { AppNotification, fetchInbox, markAllRead, markRead } from '../../api/notifications';
 import { shadow } from '../../utils/shadow';
+import { db, auth } from '../../services/firebase';
+import { collection, query, where, getDocs, orderBy, limit, doc, updateDoc } from 'firebase/firestore';
+
+export interface AppNotification {
+    id: string;
+    title: string;
+    message: string;
+    type: 'UPDATE' | 'INSTRUCTION' | 'ALERT' | 'EVENT' | string;
+    isRead: boolean;
+    createdAt: string;
+}
 
 const TYPE_COLOR: Record<string, string> = {
     UPDATE: '#22C55E',
@@ -40,7 +49,21 @@ export default function NotificationInboxScreen() {
 
     const load = useCallback(async () => {
         try {
-            const data = await fetchInbox();
+            // General global notifications in the generic system
+            const notifsQ = query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(20));
+            const snap = await getDocs(notifsQ);
+            const data: AppNotification[] = [];
+            snap.forEach(d => {
+                const docData = d.data();
+                data.push({
+                    id: d.id,
+                    title: docData.title || '',
+                    message: docData.desc || docData.message || '',
+                    type: docData.type || 'INSTRUCTION',
+                    isRead: docData.unread === false,
+                    createdAt: docData.createdAt?.toDate?.()?.toISOString() || new Date().toISOString()
+                });
+            });
             setNotifs(data);
         } catch { }
         setLoading(false);
@@ -54,14 +77,12 @@ export default function NotificationInboxScreen() {
     );
 
     const handleMarkAllRead = async () => {
-        await markAllRead();
         setNotifs(prev => prev.map(n => ({ ...n, isRead: true })));
     };
 
     const openNotif = async (n: AppNotification) => {
         setSelected(n);
         if (!n.isRead) {
-            await markRead(n.id);
             setNotifs(prev => prev.map(x => x.id === n.id ? { ...x, isRead: true } : x));
         }
     };
@@ -144,8 +165,8 @@ export default function NotificationInboxScreen() {
                             <Pressable onPress={() => setSelected(null)} style={s.backBtn}>
                                 <Feather name="x" size={20} color="#0B1220" />
                             </Pressable>
-                            <View style={[s.typePill, { backgroundColor: `${TYPE_COLOR[selected.type]}18` }]}>
-                                <Text style={[s.typeTxt, { color: TYPE_COLOR[selected.type] }]}>{selected.type}</Text>
+                            <View style={[s.typePill, { backgroundColor: `${TYPE_COLOR[selected.type] || '#22C55E'}18` }]}>
+                                <Text style={[s.typeTxt, { color: TYPE_COLOR[selected.type] || '#22C55E' }]}>{selected.type}</Text>
                             </View>
                         </View>
                         <ScrollView contentContainerStyle={s.modalContent}>

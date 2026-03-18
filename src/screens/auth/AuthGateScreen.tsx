@@ -1,12 +1,10 @@
 // src/screens/auth/AuthGateScreen.tsx
 import React, { useState } from "react";
-import { View, Text, StyleSheet, Pressable, Platform } from "react-native";
+import { View, Text, StyleSheet, Pressable } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { useApp } from "../../context/AppContext";
 
 export default function AuthGateScreen() {
   const nav = useNavigation<any>();
-  const { enableMockAdminMode } = useApp();
   const [mode, setMode] = useState<"signin" | "join">("signin");
 
   return (
@@ -30,11 +28,6 @@ export default function AuthGateScreen() {
         <Text style={s.primaryTxt}>{mode === "signin" ? "CONTINUE TO SIGN IN" : "CONTINUE TO JOIN"}</Text>
       </Pressable>
 
-      {Platform.OS === "web" && (
-        <Pressable onPress={enableMockAdminMode} style={s.devBtn}>
-          <Text style={s.devTxt}>🛡️ DEV — ENTER ADMIN</Text>
-        </Pressable>
-      )}
     </View>
   );
 }

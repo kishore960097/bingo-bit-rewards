@@ -144,6 +144,12 @@ export default function CameraScanScreen() {
 
         <View style={s.footer}>
           <Text style={s.instr}>Scan food barcode to earn BINGO Rewards</Text>
+          <Pressable
+            onPress={() => nav.navigate('ManualBarcode' as never)}
+            style={s.manualBtn}
+          >
+            <Text style={s.manualBtnTxt}>Enter manually</Text>
+          </Pressable>
         </View>
       </View>
     </View>
@@ -175,5 +181,21 @@ const s = StyleSheet.create({
   taskCompleteBox: { flex: 1, alignItems: "center", justifyContent: "center", padding: 20 },
   taskCompleteEmoji: { fontSize: 80, marginBottom: 20 },
   taskCompleteTxt: { color: "#22C55E", fontSize: 28, fontWeight: "900", textAlign: "center", marginBottom: 12, userSelect: "none" } as any,
-  taskCompleteSub: { color: "#94A3B8", fontSize: 16, textAlign: "center", fontWeight: "600", userSelect: "none" } as any
+  taskCompleteSub: { color: "#94A3B8", fontSize: 16, textAlign: "center", fontWeight: "600", userSelect: "none" } as any,
+  manualBtn: {
+    marginTop: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 20,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255,255,255,0.15)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+  },
+  manualBtnTxt: {
+    color: '#fff',
+    fontWeight: '900',
+    fontSize: 13,
+    letterSpacing: 1,
+    userSelect: 'none',
+  } as any,
 });

@@ -1,32 +1,148 @@
-// backend/src/index.ts
-import express from 'express';
-import cors from 'cors';
-import dotenv from 'dotenv';
-import authRoutes from './routes/authRoutes';
-import scanRoutes from './routes/scanRoutes';
-import adminRoutes from './routes/adminRoutes';
-import notificationRoutes from './routes/notificationRoutes';
-import studentRoutes from './routes/studentRoutes';
+import * as functions from "firebase-functions/v2";
+import * as admin from "firebase-admin";
 
-dotenv.config();
+admin.initializeApp();
+const db = admin.firestore();
 
-const app = express();
-const PORT = process.env.PORT || 4000;
+const POINTS_PER_SCAN = 10;
+const MAX_SCANS_PER_DAY = 5;
 
-app.use(cors());
-app.use(express.json());
+interface ScanRequest {
+  barcode: string;
+}
 
-// API Routes
-app.use('/api/auth', authRoutes);
-app.use('/api/scans', scanRoutes);
-app.use('/api/admin', adminRoutes);
-app.use('/api/notifications', notificationRoutes);
-app.use('/api/student', studentRoutes);
+interface ClaimRequest {
+  rpClaimed: number;
+  pointsDeducted: number;
+}
 
-app.get('/api/health', (req, res) => {
-    res.json({ status: 'OK', message: 'Bingo Bit Rewards API is healthy' });
+/**
+ * addScan
+ * Increments impactPoints and scansToday securely after checking limits.
+ */
+export const addScan = functions.https.onCall(async (request: functions.https.CallableRequest<ScanRequest>) => {
+  const auth = request.auth;
+  if (!auth) {
+    throw new functions.https.HttpsError("unauthenticated", "User must be logged in.");
+  }
+
+  const { barcode } = request.data;
+  if (!barcode) {
+    throw new functions.https.HttpsError("invalid-argument", "Missing barcode.");
+  }
+
+  const uid = auth.uid;
+  const studentRef = db.collection("students").doc(uid);
+
+  return db.runTransaction(async (transaction: admin.firestore.Transaction) => {
+    const studentDoc = await transaction.get(studentRef);
+    if (!studentDoc.exists) {
+      throw new functions.https.HttpsError("not-found", "Student document not found.");
+    }
+
+    const data = studentDoc.data() || {};
+    const scansCount = data.scansToday || 0;
+    const lastScanDate = data.lastScanDate || "";
+
+    // Calculate today string (YYYY-MM-DD)
+    const now = new Date();
+    const todayStr = now.toISOString().split("T")[0];
+
+    let newScansToday = scansCount;
+    if (lastScanDate !== todayStr) {
+      // Reset daily count if it's a new day
+      newScansToday = 0;
+    }
+
+    if (newScansToday >= MAX_SCANS_PER_DAY) {
+      throw new functions.https.HttpsError("failed-precondition", "Daily scan limit reached.");
+    }
+
+    newScansToday += 1;
+    const newPoints = (data.impactPoints || 0) + POINTS_PER_SCAN;
+
+    // Update Student
+    transaction.update(studentRef, {
+      impactPoints: newPoints,
+      scansToday: newScansToday,
+      lastScanDate: todayStr,
+    });
+
+    // Log the Scan Event
+    const scanRef = db.collection("scans").doc();
+    transaction.set(scanRef, {
+      userId: uid,
+      barcode: barcode,
+      points: POINTS_PER_SCAN,
+      scannedAt: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    return {
+      success: true,
+      scansToday: newScansToday,
+      impactPoints: newPoints,
+    };
+  });
 });
 
-app.listen(Number(PORT), '0.0.0.0', () => {
-    console.log(`[Server] Running on http://0.0.0.0:${PORT}`);
+/**
+ * claimReward
+ * Deducts walletRP after validates
+ */
+export const claimReward = functions.https.onCall(async (request: functions.https.CallableRequest<ClaimRequest>) => {
+  const auth = request.auth;
+  if (!auth) {
+    throw new functions.https.HttpsError("unauthenticated", "User must be logged in.");
+  }
+
+  const { pointsDeducted } = request.data;
+  if (!pointsDeducted) {
+    throw new functions.https.HttpsError("invalid-argument", "Missing pointsDeducted.");
+  }
+
+  // Calculate securely on server (1 RP = 3 points)
+  const rpClaimed = Math.floor(pointsDeducted / 3);
+  if (rpClaimed <= 0) {
+    throw new functions.https.HttpsError("invalid-argument", "pointsDeducted must yield at least 1 RP.");
+  }
+
+  const uid = auth.uid;
+  const studentRef = db.collection("students").doc(uid);
+
+  return db.runTransaction(async (transaction: admin.firestore.Transaction) => {
+    const studentDoc = await transaction.get(studentRef);
+    if (!studentDoc.exists) {
+      throw new functions.https.HttpsError("not-found", "Student document not found.");
+    }
+
+    const data = studentDoc.data() || {};
+    const walletRP = data.walletRP || 0;
+    const impactPoints = data.impactPoints || 0;
+
+    if (impactPoints < pointsDeducted) {
+      throw new functions.https.HttpsError("failed-precondition", "Insufficient Impact Points.");
+    }
+
+    const newWalletRP = walletRP + rpClaimed;
+    const newImpactPoints = impactPoints - pointsDeducted;
+
+    transaction.update(studentRef, {
+      walletRP: newWalletRP,
+      impactPoints: newImpactPoints
+    });
+
+    // Log Claim Reference
+    const claimRef = db.collection("claims").doc();
+    transaction.set(claimRef, {
+      userId: uid,
+      rpClaimed: rpClaimed,
+      pointsDeducted: pointsDeducted,
+      dateTime: admin.firestore.FieldValue.serverTimestamp(),
+    });
+
+    return {
+      success: true,
+      walletRP: newWalletRP,
+    };
+  });
 });

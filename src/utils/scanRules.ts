@@ -1,5 +1,5 @@
 // src/utils/scanRules.ts
-import { DAILY_SCAN_LIMIT } from "./rewards";
+import { MAX_SCANS_PER_DAY as DAILY_SCAN_LIMIT } from "../context/AppContext";
 
 export function getRemainingScans(todayScanCount: number) {
   const remaining = DAILY_SCAN_LIMIT - todayScanCount;

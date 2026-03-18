@@ -22,7 +22,7 @@ function Row({ label, value }: { label: string; value?: string }) {
 export default function LogDetailModal({ visible, log, onClose }: Props) {
     if (!log) return null;
 
-    const time = new Date(log.created_at);
+    const time = new Date(log.created_at || log.createdAt);
     const dateStr = time.toLocaleDateString("en-IN", { day: "2-digit", month: "short", year: "numeric" });
     const timeStr = time.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
 

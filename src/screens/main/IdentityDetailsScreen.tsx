@@ -1,6 +1,7 @@
 // src/screens/main/IdentityDetailsScreen.tsx
 import React, { useCallback, useEffect, useState } from "react";
-import { supabase } from "../../lib/supabase";
+import { db } from "../../services/firebase";
+import { doc, updateDoc } from "firebase/firestore";
 import {
   View,
   Text,
@@ -17,7 +18,7 @@ import {
 } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { loadIdentityDetails, saveIdentityDetails, IdentityDetails } from "../../storage/identity";
+import { loadIdentityDetails, saveIdentityDetails, IdentityDetails } from "../../services/identity";
 import { useApp } from "../../context/AppContext";
 import { ProfileStackParamList } from "../../navigation/ProfileStack";
 import { shadow } from "../../utils/shadow";
@@ -73,17 +74,13 @@ export default function IdentityDetailsScreen({ navigation }: Props) {
     }
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from('profiles')
-        .update({
-          full_name: form.fullName.trim(),
-          roll_no: form.rollNumber.trim(),
-          dept: form.dept,
-          year: parseInt(form.year) || null,
-        })
-        .eq('id', session?.user.id);
-
-      if (error) throw error;
+      const userRef = doc(db, 'students', session?.user.id || '');
+      await updateDoc(userRef, {
+        fullName: form.fullName.trim(),
+        rollNo: form.rollNumber.trim(),
+        dept: form.dept,
+        year: parseInt(form.year) || 1,
+      });
 
       await refreshUserData();
       Alert.alert("Saved", "Profile updated!", [

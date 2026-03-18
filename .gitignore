@@ -1,5 +1,3 @@
-# Learn more https://docs.github.com/en/get-started/getting-started-with-git/ignoring-files
-
 # dependencies
 node_modules/
 
@@ -9,33 +7,49 @@ dist/
 web-build/
 expo-env.d.ts
 
-# Native
+# Native Build Outputs (Crucial)
+android/build/
+android/app/build/
+android/.gradle/
+ios/build/
 .kotlin/
-*.orig.*
+
+# Native Keys & Certificates
 *.jks
 *.p8
 *.p12
 *.key
 *.mobileprovision
 
-# Metro
+# Metro & Bundler
 .metro-health-check*
 
-# debug
+# Debug & Logs
 npm-debug.*
 yarn-debug.*
 yarn-error.*
+*.log
+tsc_output.txt
+typescript-errors.txt
 
-# macOS
+# OS Specific
 .DS_Store
 *.pem
+Thumbs.db
 
-# local env files
+# Local Environment Variables
+.env
+.env.local
 .env*.local
+.env.development
+.env.production
 
-# typescript
+# TypeScript
 *.tsbuildinfo
 
-# generated native folders
-/ios
-/android
+# Zip files
+*.zip
+
+# Optional: If you use absolute bare workspace, remove these comment flags to track /android and /ios folders
+#/ios
+#/android

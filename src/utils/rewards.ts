@@ -1,7 +1,6 @@
 // src/utils/rewards.ts
-export const POINTS_PER_SCAN = 10;
-export const POINTS_PER_RP = 30;
-export const DAILY_SCAN_LIMIT = 6;
+export { POINTS_PER_SCAN, MAX_SCANS_PER_DAY as DAILY_SCAN_LIMIT } from '../context/AppContext';
+export const POINTS_PER_RP = 3;
 
 export function rpFromPoints(points: number): number {
   const p = Math.floor(Number(points) || 0);

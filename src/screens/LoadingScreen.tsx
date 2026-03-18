@@ -20,10 +20,10 @@ export default function LoadingScreen() {
             })
         ).start();
 
-        // Progress bar animation (10 seconds to full)
+        // Progress bar animation (3 seconds to full)
         Animated.timing(progressAnim, {
             toValue: 1,
-            duration: 9000,
+            duration: 3000,
             easing: Easing.inOut(Easing.ease),
             useNativeDriver: false, // width property
         }).start();
