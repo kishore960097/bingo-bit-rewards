@@ -15,8 +15,8 @@ export const fetchStudentProfile = async (uid: string) => {
     
     // Scans calculations
     const todayStr = new Date().toISOString().split('T')[0];
-    const lastScanDate = data.lastScanDate || '';
-    const scansForToday = lastScanDate === todayStr ? (data.scansToday || 0) : 0;
+    const lastScanDate = data.last_scan_date || data.lastScanDate || '';
+    const scansForToday = lastScanDate === todayStr ? Number(data.daily_scan_count ?? data.scansToday ?? 0) : 0;
 
     return {
       profile: {
@@ -34,11 +34,11 @@ export const fetchStudentProfile = async (uid: string) => {
         barcode: data.barcode || `BC2026${uid.substring(0,4).toUpperCase()}`
       } as Profile,
       metrics: {
-        impactPoints: data.impactPoints || 0,
-        walletRP: data.walletRP || 0,
+        impactPoints: Number(data.impact_points ?? data.impactPoints ?? 0),
+        walletRP: Number(data.reward_points ?? data.walletRP ?? 0),
         scansToday: scansForToday,
         streakDays: data.streakDays || 0,
-        lastScanDate: data.lastScanDate || ''
+        lastScanDate: lastScanDate || ''
       }
     };
   }
@@ -53,7 +53,18 @@ export const checkIsAdmin = async (uid: string): Promise<boolean> => {
   try {
     const adminDocRef = doc(db, 'admins', uid);
     const adminSnap = await getDoc(adminDocRef);
-    return adminSnap.exists();
+    if (adminSnap.exists()) {
+      return true;
+    }
+
+    const studentDocRef = doc(db, 'students', uid);
+    const studentSnap = await getDoc(studentDocRef);
+    if (!studentSnap.exists()) {
+      return false;
+    }
+
+    const role = String(studentSnap.data()?.role || '').toLowerCase();
+    return role === 'admin';
   } catch {
     return false;
   }
@@ -66,11 +77,21 @@ export const checkIsAdmin = async (uid: string): Promise<boolean> => {
 export const fetchRecentScans = async (uid: string): Promise<ScanLog[]> => {
   const scansQ = query(
     collection(db, 'scans'), 
-    where('userId', '==', uid), 
-    orderBy('scannedAt', 'desc'), 
+    where('studentId', '==', uid), 
+    orderBy('timestamp', 'desc'), 
     limit(10)
   );
-  const scansSnap = await getDocs(scansQ);
+  let scansSnap;
+  try {
+    scansSnap = await getDocs(scansQ);
+  } catch {
+    scansSnap = await getDocs(query(
+      collection(db, 'scans'),
+      where('userId', '==', uid),
+      orderBy('scannedAt', 'desc'),
+      limit(10)
+    ));
+  }
   const freshLogs: ScanLog[] = [];
   
   scansSnap.forEach((snap: any) => {
@@ -78,14 +99,14 @@ export const fetchRecentScans = async (uid: string): Promise<ScanLog[]> => {
     freshLogs.push({
       id: snap.id,
       userId: uid,
-      barcode: d.barcode,
+      barcode: d.barcodeId || d.barcode,
       source: d.source,
-      points: d.points,
-      rp_earned: d.points,
-      scannedAt: d.scannedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
-      createdAt: d.scannedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
-      created_at: d.scannedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
-      product_name: d.product_name,
+      points: d.ipEarned ?? d.points,
+      rp_earned: d.rpEarned ?? d.rp_earned ?? 0,
+      scannedAt: d.timestamp?.toDate?.()?.toISOString() || d.scannedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
+      createdAt: d.timestamp?.toDate?.()?.toISOString() || d.scannedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
+      created_at: d.timestamp?.toDate?.()?.toISOString() || d.scannedAt?.toDate?.()?.toISOString() || new Date().toISOString(),
+      product_name: d.product_name || d.binName,
       brand: d.brand,
     });
   });

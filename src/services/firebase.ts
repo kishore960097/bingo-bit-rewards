@@ -1,10 +1,8 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
-// @ts-ignore
 import { getAuth, initializeAuth, inMemoryPersistence, Auth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
-import { Platform } from "react-native";
+import { getFunctions } from "firebase/functions";
 
-// Validate required environment variables up front — fail loudly, not silently.
 const requiredVars = [
   "EXPO_PUBLIC_FIREBASE_API_KEY",
   "EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN",
@@ -33,27 +31,16 @@ const firebaseConfig = {
   appId: process.env.EXPO_PUBLIC_FIREBASE_APP_ID as string,
 };
 
-// Singleton — safe across hot-reloads
-let app: FirebaseApp;
-if (getApps().length === 0) {
-  app = initializeApp(firebaseConfig);
-} else {
-  app = getApp();
-}
+const app: FirebaseApp = getApps().length === 0 ? initializeApp(firebaseConfig) : getApp();
 
-// Use in-memory persistence so every app launch / page refresh starts unauthenticated.
-// Users must always explicitly sign in — no auto-login.
 let auth: Auth;
 try {
   auth = initializeAuth(app, { persistence: inMemoryPersistence });
 } catch {
-  // Already initialized (e.g. hot-reload) — grab the existing instance
   auth = getAuth(app);
 }
 
-import { getFunctions } from "firebase/functions";
-const functions = getFunctions(app);
-
 const db = getFirestore(app);
+const functions = getFunctions(app);
 
 export { app, auth, db, functions };

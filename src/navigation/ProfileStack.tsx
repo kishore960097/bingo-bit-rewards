@@ -9,7 +9,6 @@ import SettingsScreen from "../screens/main/SettingsScreen";
 import ScanHistoryScreen from "../screens/main/ScanHistoryScreen";
 import ConfirmDetailsScreen from '../screens/main/ConfirmDetailsScreen';
 import ScanDetailsScreen from '../screens/main/ScanDetailsScreen';
-import ManualBarcodeEntry from '../screens/main/ManualBarcodeEntry';
 
 export type ProfileStackParamList = {
   ProfileHome: undefined;
@@ -20,7 +19,6 @@ export type ProfileStackParamList = {
   ScanHistory: undefined;
   ConfirmDetails: { barcode: string; source: 'camera' | 'manual' };
   ScanDetails: { logId: string };
-  ManualBarcode: undefined;
 };
 
 const Stack = createNativeStackNavigator<ProfileStackParamList>();
@@ -36,7 +34,6 @@ export default function ProfileStack() {
       <Stack.Screen name="ScanHistory" component={ScanHistoryScreen} />
       <Stack.Screen name="ConfirmDetails" component={ConfirmDetailsScreen} />
       <Stack.Screen name="ScanDetails" component={ScanDetailsScreen} />
-      <Stack.Screen name="ManualBarcode" component={ManualBarcodeEntry} />
     </Stack.Navigator>
   );
 }

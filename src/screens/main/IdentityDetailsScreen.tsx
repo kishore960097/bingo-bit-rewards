@@ -81,6 +81,7 @@ export default function IdentityDetailsScreen({ navigation }: Props) {
         dept: form.dept,
         year: parseInt(form.year) || 1,
       });
+      await saveIdentityDetails(form);
 
       await refreshUserData();
       Alert.alert("Saved", "Profile updated!", [

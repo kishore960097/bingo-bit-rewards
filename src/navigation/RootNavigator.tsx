@@ -4,10 +4,13 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useApp } from '../context/AppContext';
 import AuthStack from './AuthStack';
 import UserTabs from './UserTabs';
-import LoadingScreen from '../screens/LoadingScreen';
 import AdminTerminal from '../admin/AdminTerminal';
 import NotificationInboxScreen from '../screens/main/NotificationInboxScreen';
 import RewardsCenterScreen from '../screens/main/RewardsCenterScreen';
+import ConfirmDetailsScreen from '../screens/main/ConfirmDetailsScreen';
+import ScanDetailsScreen from '../screens/main/ScanDetailsScreen';
+
+const ADMIN_EMAILS = ['admin@bitsathy.ac.in'];
 
 export type RootStackParamList = {
   Auth: undefined;
@@ -16,7 +19,6 @@ export type RootStackParamList = {
   AdminOnMobileBlock: undefined;
   NotificationInbox: undefined;
   RewardsCenter: { initialTab?: string };
-  ManualBarcode: undefined;
   ConfirmDetails: { barcode: string; source: 'camera' | 'manual' };
   ScanDetails: { logId: string };
 };
@@ -41,14 +43,11 @@ function AdminOnMobileBlockScreen() {
 }
 
 export default function RootNavigator() {
-  const { session, profile, isHydrating } = useApp();
-
-  // Block rendering until session AND profile role are fully loaded
-  const isLoading = isHydrating || (session && !profile);
-  if (isLoading) return <LoadingScreen />;
+  const { session, profile } = useApp();
 
   const role = profile?.role?.toLowerCase() || 'student';
-  const isAdmin = role === 'admin';
+  const sessionEmail = String(session?.user?.email || '').trim().toLowerCase();
+  const isAdmin = role === 'admin' || ADMIN_EMAILS.includes(sessionEmail);
 
   return (
     <Stack.Navigator screenOptions={{ headerShown: false, gestureEnabled: false }}>
@@ -70,6 +69,8 @@ export default function RootNavigator() {
           <Stack.Screen name="Main" component={UserTabs} />
           <Stack.Screen name="NotificationInbox" component={NotificationInboxScreen} />
           <Stack.Screen name="RewardsCenter" component={RewardsCenterScreen} />
+          <Stack.Screen name="ConfirmDetails" component={ConfirmDetailsScreen} />
+          <Stack.Screen name="ScanDetails" component={ScanDetailsScreen} />
         </>
       )}
     </Stack.Navigator>

@@ -15,7 +15,7 @@ const Stack = createNativeStackNavigator<AuthStackParamList>();
 
 export default function AuthStack() {
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="AuthLanding">
+    <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName="SignIn">
       <Stack.Screen name="AuthLanding" component={AuthLanding} />
       <Stack.Screen name="SignIn" component={SignInScreen} />
       <Stack.Screen name="JoinBit" component={JoinBitScreen} />
