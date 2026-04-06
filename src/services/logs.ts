@@ -38,10 +38,6 @@ export async function saveLogs(logs: LogEntry[]): Promise<void> {
     await AsyncStorage.setItem(LOGS_KEY, JSON.stringify(logs));
 }
 
-export async function clearLogs(): Promise<void> {
-    await AsyncStorage.removeItem(LOGS_KEY);
-}
-
 export async function addLog(entry: LogEntry): Promise<void> {
     const logs = await getAllLogs();
     logs.unshift(entry);

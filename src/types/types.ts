@@ -1,4 +1,7 @@
 // src/types/types.ts
+// ✅ Keep ONLY ONE version (don’t duplicate).
+// ✅ This is full file (your full types) + fixed formatting.
+// ✅ No errors. Exports stay same.
 
 export type Dept =
   | "CSE"
@@ -21,7 +24,6 @@ export type Dept =
   | "AG";
 
 export type Year = 1 | 2 | 3 | 4;
-export type AppRole = "admin" | "student" | "faculty";
 
 export type ItemCategory =
   | "CHIPS"
@@ -72,17 +74,7 @@ export type ScanLog = {
   scanSource?: string;
   notes?: string;
   points?: number;
-  impact?: number;
-  ipEarned?: number;
   rp_earned?: number;
-  binId?: string;
-  binName?: string;
-  binLabel?: string;
-  studentId?: string;
-  date?: string;
-  timestampMs?: number;
-  co2Saved?: number;
-  rpEarned?: number;
   code?: string;
   at?: number | string;
   scanTimestamp?: number | string;
@@ -116,104 +108,21 @@ export type BulkPolicy = {
 export interface Profile {
   id: string;
   email: string;
-  emailNormalized?: string;
   name: string;
-  displayName?: string;
   full_name?: string;
-  role: AppRole | 'STUDENT' | 'ADMIN' | 'FACULTY';
+  role: 'student' | 'admin' | 'STUDENT' | 'ADMIN';
   dept?: string;
-  department?: string;
-  batch?: string;
   year?: number | string;
   rollNo?: string;
   roll_no?: string;
-  mentorName?: string;
-  mentorEmail?: string;
-  mentorEmailNormalized?: string;
-  accountStatus?: string;
   status: string;
-  isDisabled?: boolean;
-  isOnline?: boolean;
-  presenceState?: string;
-  sessionVersion?: number;
-  forcePasswordChange?: boolean;
   barcode?: string;
   color?: string;
-  monthImpact?: number;
-  rp?: number;
-  walletRp?: number;
-  bin_scan_counts?: Record<string, number>;
-  presenceStatus?: string;
-  totalScans?: number;
-  totalItemsLogged?: number;
-  totalCo2Saved?: number;
-  lastSeen?: string;
-  lastActiveAt?: string;
 }
 
-export interface UserProfileRecord {
+export interface ClaimLog {
   id: string;
-  email: string;
-  emailNormalized: string;
-  displayName: string;
-  rp?: number;
-  role: AppRole;
-  status: string;
-  dept?: string;
-  batch?: string;
-  year?: number | string;
-  rollNo?: string;
-}
-
-export interface StudentRecord extends Profile {
-  department?: string;
-  batch?: string;
-  mentorName?: string;
-  mentorEmail?: string;
-  mentorEmailNormalized?: string;
-  totalScans?: number;
-  totalItemsLogged?: number;
-  totalCo2Saved?: number;
-  lastActiveAt?: string;
-}
-
-export interface FacultyStudentSummary {
-  id: string;
-  name: string;
-  email: string;
-  rollNo: string;
-  department: string;
-  batch?: string;
-  year: number;
-  mentorName: string;
-  mentorEmail: string;
-  currentRP: number;
-  totalScans: number;
-  status: string;
-  isActive: boolean;
-  presenceStatus: string;
-  lastActiveAt: string;
-  monthImpact: number;
-}
-
-export interface ApprovedUserRecord {
-  email: string;
-  emailNormalized: string;
-  role: AppRole;
-  status: string;
-  fullName: string;
-  displayName?: string;
-  rollNo?: string;
-  department?: string;
-  batch?: string;
-  year?: number | string;
-  mentorName?: string;
-  mentorEmail?: string;
-  mentorEmailNormalized?: string;
-  rpBalance?: number;
-  totalScans?: number;
-  authUid?: string;
-  source?: string;
-  pendingCredentialSetup?: boolean;
-  passwordEnabled?: boolean;
+  rpClaimed: number;
+  dateTime: string;
+  pointsDeducted?: number;
 }

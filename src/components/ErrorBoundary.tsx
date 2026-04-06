@@ -33,12 +33,10 @@ export default class ErrorBoundary extends Component<Props, State> {
             return (
                 <View style={s.container}>
                     <View style={s.card}>
-                        <Text style={s.title}>Something went wrong</Text>
-                        <Text style={s.msg}>
-                            {this.state.error || 'The app hit an unexpected error. Retry to continue.'}
-                        </Text>
+                        <Text style={s.title}>Oops!</Text>
+                        <Text style={s.msg}>{this.state.error}</Text>
                         <TouchableOpacity style={s.btn} onPress={this.handleRetry}>
-                            <Text style={s.btnTxt}>Try Again</Text>
+                            <Text style={s.btnTxt}>RETRY</Text>
                         </TouchableOpacity>
                     </View>
                 </View>
@@ -79,7 +77,7 @@ const s = StyleSheet.create({
         lineHeight: 22,
     },
     btn: {
-        backgroundColor: '#1D4ED8',
+        backgroundColor: '#6C63FF',
         paddingHorizontal: 30,
         paddingVertical: 15,
         borderRadius: 10,

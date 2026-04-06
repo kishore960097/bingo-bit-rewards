@@ -11,12 +11,13 @@ export default function SettingsScreen() {
 
   function doTerminate() {
     Alert.alert(
-      "Sign Out This Device",
-      "This will sign you out on this device only. It will not delete your account or scan history.",
+      "Terminate Account",
+      "This will delete your account and logs. Continue?",
       [
         { text: "Cancel", style: "cancel" },
         {
-          text: "Sign Out",
+          text: "Terminate",
+          style: "destructive",
           onPress: async () => {
             const res = await terminateMyAccount();
             Alert.alert("Done", res.message);
@@ -61,13 +62,13 @@ export default function SettingsScreen() {
           <Feather name="chevron-right" size={18} color="#CBD5E1" />
         </HapticPressable>
 
-        {/* ✅ Device-only sign-out explanation */}
+        {/* ✅ Danger action haptic (warning) */}
         <HapticPressable haptic="warning" style={s.redRow} onPress={doTerminate}>
           <View style={s.redIcon}>
-            <Feather name="smartphone" size={18} color="#EF4444" />
+            <Feather name="trash-2" size={18} color="#EF4444" />
           </View>
 
-          <Text style={s.redTxt}>SIGN OUT THIS DEVICE</Text>
+          <Text style={s.redTxt}>TERMINATE ACCOUNT</Text>
 
           <Feather name="chevron-right" size={18} color="#FCA5A5" />
         </HapticPressable>
@@ -84,7 +85,7 @@ export default function SettingsScreen() {
         </HapticPressable>
 
         <Text style={s.footerHint}>
-          Account deletion is not enabled here yet. Use sign out to leave this device safely.
+          Terminate permanently deletes your profile + logs.
         </Text>
       </View>
     </View>

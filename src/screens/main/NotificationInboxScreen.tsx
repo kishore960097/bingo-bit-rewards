@@ -1,4 +1,4 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
     View, Text, StyleSheet, FlatList, Pressable,
     ActivityIndicator, RefreshControl, Platform, Modal, ScrollView,
@@ -6,7 +6,8 @@ import {
 import { Feather } from '@expo/vector-icons';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { shadow } from '../../utils/shadow';
-import { fetchNotifications, markAllNotificationsRead, markNotificationRead } from '../../services/notifications';
+import { db, auth } from '../../services/firebase';
+import { collection, query, where, getDocs, orderBy, limit, doc, updateDoc } from 'firebase/firestore';
 
 export interface AppNotification {
     id: string;
@@ -48,7 +49,21 @@ export default function NotificationInboxScreen() {
 
     const load = useCallback(async () => {
         try {
-            const data = await fetchNotifications();
+            // General global notifications in the generic system
+            const notifsQ = query(collection(db, 'notifications'), orderBy('createdAt', 'desc'), limit(20));
+            const snap = await getDocs(notifsQ);
+            const data: AppNotification[] = [];
+            snap.forEach(d => {
+                const docData = d.data();
+                data.push({
+                    id: d.id,
+                    title: docData.title || '',
+                    message: docData.desc || docData.message || '',
+                    type: docData.type || 'INSTRUCTION',
+                    isRead: docData.unread === false,
+                    createdAt: docData.createdAt?.toDate?.()?.toISOString() || new Date().toISOString()
+                });
+            });
             setNotifs(data);
         } catch { }
         setLoading(false);
@@ -62,24 +77,13 @@ export default function NotificationInboxScreen() {
     );
 
     const handleMarkAllRead = async () => {
-        const unreadIds = notifs.filter(n => !n.isRead).map(n => n.id);
         setNotifs(prev => prev.map(n => ({ ...n, isRead: true })));
-        try {
-            await markAllNotificationsRead(unreadIds);
-        } catch {
-            load();
-        }
     };
 
     const openNotif = async (n: AppNotification) => {
         setSelected(n);
         if (!n.isRead) {
             setNotifs(prev => prev.map(x => x.id === n.id ? { ...x, isRead: true } : x));
-            try {
-                await markNotificationRead(n.id);
-            } catch {
-                load();
-            }
         }
     };
 

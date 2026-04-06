@@ -28,10 +28,8 @@ export default function ScanDetailsScreen() {
     );
   }
 
-  const earnedImpact = Number((log as any).points ?? (log as any).awardedImpact ?? 0) || 0;
-  const earnedRp = Number((log as any).rp_earned ?? 0) || 0;
-  const isValid = earnedImpact > 0 || earnedRp >= 0;
-  const displayDate = String((log as any).createdAt || (log as any).created_at || "-");
+  const isValid = Boolean((log as any).valid);
+  const points = Number((log as any).awardedImpact || 0) || 0;
 
   return (
     <View style={s.wrap}>
@@ -45,7 +43,7 @@ export default function ScanDetailsScreen() {
 
       <ScrollView contentContainerStyle={s.content} showsVerticalScrollIndicator={false}>
         <View style={[s.status, isValid ? s.ok : s.bad]}>
-          <Text style={s.statusTxt}>{isValid ? "VALID SCAN" : "INVALID SCAN"}</Text>
+          <Text style={s.statusTxt}>{isValid ? "✅ VALID SCAN" : "❌ INVALID SCAN"}</Text>
         </View>
 
         <View style={s.card}>
@@ -55,17 +53,12 @@ export default function ScanDetailsScreen() {
           <View style={s.hr} />
 
           <Text style={s.label}>DATE</Text>
-          <Text style={s.value}>{displayDate}</Text>
+          <Text style={s.value}>{String((log as any).createdAt || "-")}</Text>
 
           <View style={s.hr} />
 
           <Text style={s.label}>IMPACT AWARDED</Text>
-          <Text style={s.value}>{earnedImpact}</Text>
-
-          <View style={s.hr} />
-
-          <Text style={s.label}>RP AWARDED</Text>
-          <Text style={s.value}>{earnedRp}</Text>
+          <Text style={s.value}>{points}</Text>
 
           {!isValid ? (
             <>

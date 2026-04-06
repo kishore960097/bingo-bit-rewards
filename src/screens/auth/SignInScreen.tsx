@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -10,11 +10,10 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import { useNavigation } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useApp } from "../../context/AppContext";
-import { getPlatformFamily } from "../../services/accessControl";
 import { shadow } from "../../utils/shadow";
 
 function BrandHeader() {
@@ -35,52 +34,22 @@ function BrandHeader() {
 
 export default function SignInScreen() {
   const nav = useNavigation<any>();
-  const { signIn, authNotice, clearAuthNotice, justLoggedOut } = useApp();
+  const { signIn } = useApp();
   const passwordRef = useRef<TextInput>(null);
-  const isMountedRef = useRef(true);
-  const loginAttemptRef = useRef(0);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const platformFamily = getPlatformFamily();
-
-  useEffect(() => {
-    isMountedRef.current = true;
-    return () => {
-      isMountedRef.current = false;
-      loginAttemptRef.current += 1;
-    };
-  }, []);
-
-  useFocusEffect(
-    React.useCallback(() => {
-      setLoading(false);
-      setErrorMsg("");
-      setShowPassword(false);
-      if (justLoggedOut) {
-        setEmail("");
-        setPassword("");
-      }
-      clearAuthNotice();
-      return () => {
-        setLoading(false);
-      };
-    }, [clearAuthNotice, justLoggedOut])
-  );
 
   const onLogin = async () => {
     if (loading) return;
-    const attemptId = loginAttemptRef.current + 1;
-    loginAttemptRef.current = attemptId;
     const cleanEmail = email.trim().toLowerCase();
-    const cleanPassword = password;
     if (!cleanEmail) {
       setErrorMsg("Enter your email.");
       return;
     }
-    if (!cleanPassword.trim()) {
+    if (!password.trim()) {
       setErrorMsg("Enter your password.");
       return;
     }
@@ -89,31 +58,23 @@ export default function SignInScreen() {
     setErrorMsg("");
 
     try {
-      const result = await signIn(cleanEmail, cleanPassword);
-      if (!isMountedRef.current || loginAttemptRef.current !== attemptId) {
-        return;
-      }
+      const result = await signIn(cleanEmail, password);
       if (!result.ok) {
         setErrorMsg(result.error || "Invalid login credentials.");
-        setPassword("");
-        setShowPassword(false);
       }
     } catch (e: any) {
-      if (!isMountedRef.current || loginAttemptRef.current !== attemptId) {
-        return;
-      }
       setErrorMsg(e.message || "Connection failed.");
-      setPassword("");
-      setShowPassword(false);
     } finally {
-      if (isMountedRef.current && loginAttemptRef.current === attemptId) {
-        setLoading(false);
-      }
+      setLoading(false);
     }
   };
 
   return (
-    <KeyboardAvoidingView style={s.screen} behavior="height" keyboardVerticalOffset={0}>
+    <KeyboardAvoidingView
+      style={s.screen}
+      behavior={Platform.OS === "ios" ? "padding" : "height"}
+      keyboardVerticalOffset={Platform.OS === "ios" ? 18 : 0}
+    >
       <ScrollView
         contentContainerStyle={s.wrap}
         keyboardShouldPersistTaps="handled"
@@ -129,18 +90,12 @@ export default function SignInScreen() {
         <BrandHeader />
 
         <View style={s.segment}>
-          <View style={[s.segmentBtn, s.segmentBtnActive]}>
+          <Pressable style={[s.segmentBtn, s.segmentBtnActive]} onPress={() => {}}>
             <Text style={[s.segmentTxt, s.segmentTxtActive]}>SIGN IN</Text>
-          </View>
-          {platformFamily !== "web" && (
-            <Pressable
-              style={s.segmentBtn}
-              onPress={() => nav.navigate("JoinBit")}
-              disabled={loading}
-            >
-              <Text style={s.segmentTxt}>JOIN</Text>
-            </Pressable>
-          )}
+          </Pressable>
+          <Pressable style={s.segmentBtn} onPress={() => nav.navigate("JoinBit")} disabled={loading}>
+            <Text style={s.segmentTxt}>JOIN</Text>
+          </Pressable>
         </View>
 
         <Pressable
@@ -153,9 +108,9 @@ export default function SignInScreen() {
         </Pressable>
 
         <View style={s.formCard}>
-          {!!(errorMsg || authNotice) && (
+          {!!errorMsg && (
             <View style={s.errorBox}>
-              <Text style={s.errorTxt}>{errorMsg || authNotice}</Text>
+              <Text style={s.errorTxt}>{errorMsg}</Text>
             </View>
           )}
 
@@ -165,10 +120,9 @@ export default function SignInScreen() {
             onChangeText={(v) => {
               setEmail(v);
               setErrorMsg("");
-              clearAuthNotice();
             }}
             autoCapitalize="none"
-            placeholder="name@example.com"
+            placeholder="name@bitsathy.ac.in"
             placeholderTextColor="#A7B2C5"
             style={s.input}
             editable={!loading}
@@ -187,7 +141,6 @@ export default function SignInScreen() {
               onChangeText={(v) => {
                 setPassword(v);
                 setErrorMsg("");
-                clearAuthNotice();
               }}
               secureTextEntry={!showPassword}
               placeholder="Enter password"
@@ -211,16 +164,6 @@ export default function SignInScreen() {
           >
             {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.submitTxt}>CONTINUE</Text>}
           </Pressable>
-
-          {platformFamily !== "web" && (
-            <Pressable
-              style={({ pressed }) => [s.helperLink, pressed && { opacity: 0.72 }]}
-              onPress={() => nav.navigate("JoinBit")}
-              disabled={loading}
-            >
-              <Text style={s.helperLinkText}>Need access? Read the Join instructions</Text>
-            </Pressable>
-          )}
         </View>
       </ScrollView>
     </KeyboardAvoidingView>
@@ -394,16 +337,6 @@ const s = StyleSheet.create({
     fontSize: 14,
     fontWeight: "900",
     letterSpacing: 0.6,
-  },
-  helperLink: {
-    alignSelf: "center",
-    marginTop: 18,
-    paddingVertical: 6,
-  },
-  helperLinkText: {
-    color: "#1D4ED8",
-    fontSize: 12,
-    fontWeight: "800",
   },
   errorBox: {
     backgroundColor: "rgba(239, 68, 68, 0.08)",

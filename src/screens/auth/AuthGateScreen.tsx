@@ -1,10 +1,11 @@
 // src/screens/auth/AuthGateScreen.tsx
-import React from "react";
+import React, { useState } from "react";
 import { View, Text, StyleSheet, Pressable } from "react-native";
 import { useNavigation } from "@react-navigation/native";
 
 export default function AuthGateScreen() {
   const nav = useNavigation<any>();
+  const [mode, setMode] = useState<"signin" | "join">("signin");
 
   return (
     <View style={s.wrap}>
@@ -12,19 +13,19 @@ export default function AuthGateScreen() {
       <Text style={s.sub}>BIT REWARDS</Text>
 
       <View style={s.switchRow}>
-        <Pressable onPress={() => nav.navigate("SignIn")} style={[s.switchBtn, s.switchOn]}>
-          <Text style={[s.switchTxt, s.switchTxtOn]}>SIGN IN</Text>
+        <Pressable onPress={() => setMode("signin")} style={[s.switchBtn, mode === "signin" && s.switchOn]}>
+          <Text style={[s.switchTxt, mode === "signin" && s.switchTxtOn]}>SIGN IN</Text>
         </Pressable>
-        <Pressable onPress={() => nav.navigate("JoinBit")} style={s.switchBtn}>
-          <Text style={s.switchTxt}>JOIN</Text>
+        <Pressable onPress={() => setMode("join")} style={[s.switchBtn, mode === "join" && s.switchOn]}>
+          <Text style={[s.switchTxt, mode === "join" && s.switchTxtOn]}>JOIN</Text>
         </Pressable>
       </View>
 
       <Pressable
-        onPress={() => nav.navigate("SignIn")}
+        onPress={() => nav.navigate(mode === "signin" ? "SignIn" : "JoinBit")}
         style={s.primary}
       >
-        <Text style={s.primaryTxt}>CONTINUE TO SIGN IN</Text>
+        <Text style={s.primaryTxt}>{mode === "signin" ? "CONTINUE TO SIGN IN" : "CONTINUE TO JOIN"}</Text>
       </Pressable>
 
     </View>

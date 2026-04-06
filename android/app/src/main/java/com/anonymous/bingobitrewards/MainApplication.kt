@@ -1,4 +1,4 @@
-package com.bingobitrewards
+package com.anonymous.bingobitrewards
 
 import android.app.Application
 import android.content.res.Configuration
