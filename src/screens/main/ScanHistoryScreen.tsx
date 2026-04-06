@@ -1,31 +1,33 @@
 // src/screens/main/ScanHistoryScreen.tsx
-import React, { useMemo, useState } from "react";
+import React, { useMemo } from "react";
 import { View, Text, StyleSheet, Pressable, FlatList, Platform } from "react-native";
 import { Feather } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { useApp, ScanLog } from "../../context/AppContext";
+import { filterLogsByDay, getTodayImpactPoints, getTodayKey } from "../../services/activity";
 
 export default function ScanHistoryScreen() {
     const nav = useNavigation<any>();
     const { logs } = useApp();
-    const sorted = useMemo(() => {
-        return [...logs].sort((a, b) => new Date(b.created_at || b.createdAt).getTime() - new Date(a.created_at || a.createdAt).getTime());
-    }, [logs]);
+    const todayLogs = useMemo(() => filterLogsByDay(logs, getTodayKey()), [logs]);
+    const todayImpact = useMemo(() => getTodayImpactPoints(logs), [logs]);
 
     const renderItem = ({ item }: { item: ScanLog }) => {
-        const d = new Date(item.created_at || item.createdAt);
+        const d = new Date(item.scannedAt || item.created_at || item.createdAt);
         const time = d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-        const dateStr = d.toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
+        const location = item.binName || item.binId || "Unknown bin";
+        const earnedIp = Number(item.points ?? item.ipEarned ?? 0) || 0;
+        const earnedRp = Number(item.rp_earned ?? 0) || 0;
 
         return (
             <Pressable onPress={() => nav.navigate('ScanDetails' as never, { logId: item.id } as never)} style={s.logCard}>
                 <View style={s.logDot} />
                 <View style={{ flex: 1 }}>
-                    <Text style={s.logName}>{item.product_name || item.barcode}</Text>
-                    <Text style={s.logDate}>{dateStr} • {time}</Text>
+                    <Text style={s.logName}>{item.barcode || "Unknown barcode"}</Text>
+                    <Text style={s.logDate}>{location} • {time}</Text>
                 </View>
                 <View style={s.logPts}>
-                    <Text style={s.logPtsTxt}>+{item.rp_earned}</Text>
+                    <Text style={s.logPtsTxt}>+{earnedIp} IP / +{earnedRp} RP</Text>
                 </View>
             </Pressable>
         );
@@ -42,18 +44,23 @@ export default function ScanHistoryScreen() {
             </View>
 
             <View style={s.countRow}>
-                <Text style={s.countLbl}>TOTAL SCANS</Text>
-                <Text style={s.countVal}>{sorted.length}</Text>
+                <Text style={s.countLbl}>TODAY'S SCANS</Text>
+                <Text style={s.countVal}>{todayLogs.length}</Text>
             </View>
 
-            {sorted.length === 0 ? (
+            <View style={s.countRow}>
+                <Text style={s.countLbl}>TODAY IMPACT</Text>
+                <Text style={s.countVal}>{todayImpact}</Text>
+            </View>
+
+            {todayLogs.length === 0 ? (
                 <View style={s.empty}>
                     <Feather name="inbox" size={40} color="#E2E8F0" />
-                    <Text style={s.emptyTxt}>NO SCANS YET</Text>
+                    <Text style={s.emptyTxt}>NO SCANS TODAY</Text>
                 </View>
             ) : (
                 <FlatList
-                    data={sorted}
+                    data={todayLogs}
                     keyExtractor={(item) => item.id}
                     renderItem={renderItem}
                     contentContainerStyle={{ paddingBottom: 120 }}

@@ -1,28 +1,29 @@
-import React, { useMemo, useRef, useState } from "react";
+import React from "react";
 import {
-  View,
-  Text,
-  StyleSheet,
-  Pressable,
-  TextInput,
-  ScrollView,
+  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
 } from "react-native";
-import { useNavigation } from "@react-navigation/native";
+import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import { Feather } from "@expo/vector-icons";
+import { LinearGradient } from "expo-linear-gradient";
 import { useApp } from "../../context/AppContext";
-import { Dept, Year } from "../../types/types";
 import { shadow } from "../../utils/shadow";
-
-function isCampusEmail(email: string) {
-  return String(email || "").trim().toLowerCase().endsWith("@bitsathy.ac.in");
-}
 
 function BrandHeader() {
   return (
     <View style={s.brandWrap}>
+      <View style={s.authLogo}>
+        <LinearGradient colors={["#2ED15C", "#20B24B"]} style={s.brandIconBg}>
+          <Text style={s.brandIconTxt}>B</Text>
+        </LinearGradient>
+      </View>
       <Text style={s.authTitle}>
         BINGO <Text style={s.authPipe}>|</Text> BIT
       </Text>
@@ -34,67 +35,88 @@ function BrandHeader() {
 export default function JoinBitScreen() {
   const nav = useNavigation<any>();
   const { join } = useApp();
-  const emailRef = useRef<TextInput>(null);
-  const passwordRef = useRef<TextInput>(null);
-  const confirmPasswordRef = useRef<TextInput>(null);
+  const nameRef = React.useRef<TextInput>(null);
+  const emailRef = React.useRef<TextInput>(null);
+  const passwordRef = React.useRef<TextInput>(null);
+  const mountedRef = React.useRef(true);
+  const [name, setName] = React.useState("");
+  const [email, setEmail] = React.useState("");
+  const [password, setPassword] = React.useState("");
+  const [loading, setLoading] = React.useState(false);
+  const [errorMsg, setErrorMsg] = React.useState("");
+  const [showPassword, setShowPassword] = React.useState(false);
 
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState("");
+  React.useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-  const canCreate = useMemo(() => {
-    if (!fullName.trim()) return false;
-    if (!isCampusEmail(email) || password.trim().length < 4) return false;
-    if (!confirmPassword.trim()) return false;
-    return true;
-  }, [fullName, email, password, confirmPassword]);
+  useFocusEffect(
+    React.useCallback(() => {
+      setLoading(false);
+      setErrorMsg("");
+      setShowPassword(false);
+      return undefined;
+    }, [])
+  );
 
-  const btnDisabled = !canCreate || loading;
-
-  async function onCreate() {
+  const onJoin = async () => {
     if (loading) return;
-    if (password !== confirmPassword) {
-      setErrorMsg("Passwords do not match.");
+
+    const cleanName = name.trim();
+    const cleanEmail = email.trim().toLowerCase();
+    const cleanPassword = password;
+
+    if (!cleanName) {
+      setErrorMsg("Enter your name.");
       return;
     }
-    if (btnDisabled) return;
+    if (!cleanEmail) {
+      setErrorMsg("Enter your email.");
+      return;
+    }
+    if (cleanPassword.trim().length < 6) {
+      setErrorMsg("Password must be at least 6 characters.");
+      return;
+    }
 
     setLoading(true);
     setErrorMsg("");
 
     try {
       const result = await join({
-        fullName: fullName.trim(),
-        email: email.trim().toLowerCase(),
-        password: password.trim(),
-        dept: "CSE" as Dept,
-        year: 1 as Year,
-        rollNo: "TEMP",
+        name: cleanName,
+        email: cleanEmail,
+        password: cleanPassword,
       });
+      if (!mountedRef.current) return;
 
       if (!result.ok) {
-        setErrorMsg(result.error || "Unable to create account.");
+        setErrorMsg(result.error || "Unable to create your account.");
+        setPassword("");
+        setShowPassword(false);
+        return;
       }
-    } catch (err: any) {
-      setErrorMsg(err.message || "Sign up failed.");
+
+      nav.navigate("SignIn");
+    } catch (error: any) {
+      if (!mountedRef.current) return;
+      setErrorMsg(error?.message || "Unable to create your account.");
+      setPassword("");
+      setShowPassword(false);
     } finally {
-      setLoading(false);
+      if (mountedRef.current) {
+        setLoading(false);
+      }
     }
-  }
+  };
 
   return (
-    <KeyboardAvoidingView
-      style={s.screen}
-      behavior={Platform.OS === "ios" ? "padding" : "height"}
-      keyboardVerticalOffset={Platform.OS === "ios" ? 18 : 0}
-    >
+    <KeyboardAvoidingView style={s.screen} behavior="height" keyboardVerticalOffset={0}>
       <ScrollView
-        contentContainerStyle={s.content}
+        contentContainerStyle={s.wrap}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="interactive"
         showsVerticalScrollIndicator={false}
@@ -111,17 +133,17 @@ export default function JoinBitScreen() {
           <Pressable style={s.segmentBtn} onPress={() => nav.navigate("SignIn")} disabled={loading}>
             <Text style={s.segmentTxt}>SIGN IN</Text>
           </Pressable>
-          <Pressable style={[s.segmentBtn, s.segmentBtnActive]} onPress={() => {}}>
+          <View style={[s.segmentBtn, s.segmentBtnActive]}>
             <Text style={[s.segmentTxt, s.segmentTxtActive]}>JOIN</Text>
-          </Pressable>
+          </View>
         </View>
 
         <Pressable
           style={({ pressed }) => [s.primaryStrip, pressed && { opacity: 0.92 }]}
-          onPress={onCreate}
+          onPress={onJoin}
           disabled={loading}
         >
-          <Text style={s.primaryStripTxt}>JOIN</Text>
+          <Text style={s.primaryStripTxt}>CREATE ACCOUNT</Text>
           <Feather name="chevron-up" size={18} color="#FFFFFF" />
         </Pressable>
 
@@ -132,17 +154,19 @@ export default function JoinBitScreen() {
             </View>
           )}
 
-          <Text style={s.label}>FULL NAME</Text>
+          <Text style={s.label}>NAME</Text>
           <TextInput
-            value={fullName}
-            onChangeText={(v) => {
-              setFullName(v);
+            ref={nameRef}
+            value={name}
+            onChangeText={(value) => {
+              setName(value);
               setErrorMsg("");
             }}
-            placeholder="Student Name"
+            placeholder="Your full name"
             placeholderTextColor="#A7B2C5"
             style={s.input}
             editable={!loading}
+            autoCapitalize="words"
             returnKeyType="next"
             blurOnSubmit={false}
             onSubmitEditing={() => emailRef.current?.focus()}
@@ -152,17 +176,17 @@ export default function JoinBitScreen() {
           <TextInput
             ref={emailRef}
             value={email}
-            onChangeText={(v) => {
-              setEmail(v);
+            onChangeText={(value) => {
+              setEmail(value);
               setErrorMsg("");
             }}
-            placeholder="name@bitsathy.ac.in"
+            autoCapitalize="none"
+            placeholder="name@example.com"
             placeholderTextColor="#A7B2C5"
             style={s.input}
-            autoCapitalize="none"
+            editable={!loading}
             keyboardType="email-address"
             autoComplete="email"
-            editable={!loading}
             returnKeyType="next"
             blurOnSubmit={false}
             onSubmitEditing={() => passwordRef.current?.focus()}
@@ -173,56 +197,35 @@ export default function JoinBitScreen() {
             <TextInput
               ref={passwordRef}
               value={password}
-              onChangeText={(v) => {
-                setPassword(v);
+              onChangeText={(value) => {
+                setPassword(value);
                 setErrorMsg("");
               }}
-              placeholder="Minimum 4 characters"
+              secureTextEntry={!showPassword}
+              placeholder="Create password"
               placeholderTextColor="#A7B2C5"
               style={s.inputPassword}
-              secureTextEntry={!showPassword}
               editable={!loading}
               autoCapitalize="none"
               autoCorrect={false}
-              returnKeyType="next"
-              blurOnSubmit={false}
-              onSubmitEditing={() => confirmPasswordRef.current?.focus()}
+              returnKeyType="done"
+              onSubmitEditing={onJoin}
             />
             <Pressable onPress={() => setShowPassword((prev) => !prev)} hitSlop={10}>
               <Feather name={showPassword ? "eye" : "eye-off"} size={20} color="#A0AEC0" />
             </Pressable>
           </View>
 
-          <Text style={s.label}>CONFIRM PASSWORD</Text>
-          <View style={s.inputWrap}>
-            <TextInput
-              ref={confirmPasswordRef}
-              value={confirmPassword}
-              onChangeText={(v) => {
-                setConfirmPassword(v);
-                setErrorMsg("");
-              }}
-              placeholder="Re-enter password"
-              placeholderTextColor="#A7B2C5"
-              style={s.inputPassword}
-              secureTextEntry={!showConfirmPassword}
-              editable={!loading}
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="done"
-              onSubmitEditing={onCreate}
-            />
-            <Pressable onPress={() => setShowConfirmPassword((prev) => !prev)} hitSlop={10}>
-              <Feather name={showConfirmPassword ? "eye" : "eye-off"} size={20} color="#A0AEC0" />
-            </Pressable>
-          </View>
+          <Text style={s.helperText}>
+            Use your email and password to create your account.
+          </Text>
 
           <Pressable
-            style={({ pressed }) => [s.submitBtn, btnDisabled && s.btnDisabled, pressed && { opacity: 0.88 }]}
-            onPress={onCreate}
-            disabled={btnDisabled}
+            style={({ pressed }) => [s.submitBtn, loading && s.btnDisabled, pressed && { opacity: 0.88 }]}
+            onPress={onJoin}
+            disabled={loading}
           >
-            {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.submitTxt}>CREATE</Text>}
+            {loading ? <ActivityIndicator color="#FFFFFF" /> : <Text style={s.submitTxt}>CONTINUE</Text>}
           </Pressable>
         </View>
       </ScrollView>
@@ -235,7 +238,7 @@ const s = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FFFFFF",
   },
-  content: {
+  wrap: {
     flexGrow: 1,
     paddingHorizontal: 20,
     paddingTop: Platform.OS === "android" ? 18 : 34,
@@ -254,7 +257,26 @@ const s = StyleSheet.create({
   },
   brandWrap: {
     alignItems: "center",
+    marginTop: 4,
     marginBottom: 18,
+  },
+  authLogo: {
+    width: 72,
+    height: 72,
+    borderRadius: 18,
+    overflow: "hidden",
+    marginBottom: 16,
+    ...shadow({ color: "#28C75A", opacity: 0.28, radius: 8, offsetY: 6, elevation: 8 }),
+  },
+  brandIconBg: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandIconTxt: {
+    color: "#FFFFFF",
+    fontSize: 38,
+    fontWeight: "900",
   },
   authTitle: {
     color: "#0F172A",
@@ -362,6 +384,13 @@ const s = StyleSheet.create({
     borderWidth: 0,
     outlineStyle: "none",
   } as any,
+  helperText: {
+    marginTop: 14,
+    color: "#64748B",
+    fontSize: 12,
+    lineHeight: 18,
+    fontWeight: "700",
+  },
   submitBtn: {
     marginTop: 18,
     minHeight: 52,

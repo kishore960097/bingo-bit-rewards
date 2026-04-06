@@ -2,64 +2,458 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    function authEmail() {
+      return request.auth != null && request.auth.token.email is string
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function hasAllowedEmailDomain() {
+      return authEmail().matches('.*@bitsathy\\.ac\\.in$');
+    }
+
     function isSignedIn() {
-      return request.auth != null;
+      return request.auth != null && hasAllowedEmailDomain();
     }
 
     function isOwner(uid) {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    function normalizedAuthEmail() {
+      return isSignedIn() ? authEmail() : '';
+    }
+
+    function studentAccountIsActive(uid) {
+      let student = get(/databases/$(database)/documents/students/$(uid)).data;
+      return (
+        ((student.accountStatus == 'active') || (student.status == 'active')) &&
+        student.isDisabled != true
+      );
+    }
+
+    function approvedUserRef(email) {
+      return /databases/$(database)/documents/approvedUsers/$(email);
+    }
+
+    function hasApprovedUser(email) {
+      return email != '' && exists(approvedUserRef(email));
+    }
+
+    function approvedUserData(email) {
+      return get(approvedUserRef(email)).data;
+    }
+
+    function approvedRole(email) {
+      return hasApprovedUser(email) ? approvedUserData(email).role : '';
+    }
+
+    function approvedStatus(email) {
+      return hasApprovedUser(email) ? approvedUserData(email).status : '';
+    }
+
+    function profileStatusIsActive(data) {
+      return data != null &&
+        ((data.accountStatus == 'active') || (data.status == 'active') || (data.accountStatus == null && data.status == null)) &&
+        data.isDisabled != true;
+    }
+
+    function approvedRoleIsActive(role) {
+      return hasApprovedUser(normalizedAuthEmail()) &&
+        approvedRole(normalizedAuthEmail()) == role &&
+        approvedStatus(normalizedAuthEmail()) == 'active';
+    }
+
     function isAdmin() {
+      return isSignedIn() && (
+        approvedRoleIsActive('admin') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' &&
+          profileStatusIsActive(get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+        ) ||
+        (
+          exists(/databases/$(database)/documents/students/$(request.auth.uid)) &&
+          get(/databases/$(database)/documents/students/$(request.auth.uid)).data.role == 'admin' &&
+          profileStatusIsActive(get(/databases/$(database)/documents/students/$(request.auth.uid)).data)
+        )
+      );
+    }
+
+    function isFaculty() {
+      return isSignedIn() && (
+        approvedRoleIsActive('faculty') ||
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'faculty' &&
+        profileStatusIsActive(get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+      );
+    }
+
+    function isApprovedSelf(role) {
       return isSignedIn() &&
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+        hasApprovedUser(normalizedAuthEmail()) &&
+        approvedRoleIsActive(role);
+    }
+
+    function isAssignedFacultyForStudentData(studentData) {
+      return isFaculty() &&
+        studentData.mentorEmailNormalized is string &&
+        studentData.mentorEmailNormalized == normalizedAuthEmail();
+    }
+
+    function isAssignedFacultyForStudentUid(uid) {
+      return exists(/databases/$(database)/documents/students/$(uid)) &&
+        isAssignedFacultyForStudentData(get(/databases/$(database)/documents/students/$(uid)).data);
+    }
+
+    function maintenanceIsActive() {
+      let maintenanceRef = /databases/$(database)/documents/system/maintenance;
+      return exists(maintenanceRef) && (
+        get(maintenanceRef).data.maintenanceManualEnabled == true ||
+        (
+          get(maintenanceRef).data.maintenanceScheduleEnabled == true &&
+          get(maintenanceRef).data.maintenanceStartAt is timestamp &&
+          get(maintenanceRef).data.maintenanceEndAt is timestamp &&
+          get(maintenanceRef).data.maintenanceEndAt > get(maintenanceRef).data.maintenanceStartAt &&
+          request.time >= get(maintenanceRef).data.maintenanceStartAt &&
+          request.time < get(maintenanceRef).data.maintenanceEndAt
+        )
+      );
+    }
+
+    function isStudentSelfScanUpdate(uid) {
+      return isOwner(uid) &&
+        studentAccountIsActive(uid) &&
+        !maintenanceIsActive() &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.email == resource.data.email &&
+        request.resource.data.status == resource.data.status &&
+        request.resource.data.accountStatus == resource.data.accountStatus &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'reward_points',
+            'rewardPoints',
+            'walletRP',
+            'walletRp',
+            'impact_points',
+            'impactPoints',
+            'monthImpact',
+            'total_impact_points',
+            'totalImpactPoints',
+            'monthly_rp_earned',
+            'monthlyRpEarned',
+            'daily_scan_count',
+            'scansToday',
+            'streakDays',
+            'current_month',
+            'last_scan_date',
+            'lastScanDate',
+            'bin_scan_counts',
+            'totalScans',
+            'totalItemsLogged',
+            'totalCo2Saved',
+            'lastActiveAt',
+            'updatedAt',
+            'lastSeen'
+          ]);
     }
 
     match /admins/{uid} {
-      allow read: if isSignedIn();
+      allow read: if isAdmin();
       allow write: if false;
     }
 
-    match /students/{uid} {
+    match /approvedUsers/{emailId} {
+      allow read: if isAdmin() || (
+        isSignedIn() &&
+        emailId == normalizedAuthEmail()
+      );
+      allow create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        isSignedIn() &&
+        emailId == normalizedAuthEmail() &&
+        request.resource.data.authUid == resource.data.authUid &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.email == resource.data.email &&
+        request.resource.data.emailNormalized == resource.data.emailNormalized &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'lastAuthAt',
+            'lastLoginAt',
+            'lastProviderId',
+            'updatedAt'
+          ])
+      );
+    }
+
+    match /users/{uid} {
       allow read: if isOwner(uid) || isAdmin();
+      allow create: if isAdmin() || (
+        isOwner(uid) &&
+        hasApprovedUser(normalizedAuthEmail()) &&
+        request.resource.data.role == approvedRole(normalizedAuthEmail()) &&
+        request.resource.data.email is string &&
+        request.resource.data.emailNormalized is string &&
+        request.resource.data.email == normalizedAuthEmail() &&
+        request.resource.data.emailNormalized == normalizedAuthEmail() &&
+        approvedStatus(normalizedAuthEmail()) == 'active'
+      );
+      allow update: if isAdmin() || (
+        isOwner(uid) &&
+        hasApprovedUser(normalizedAuthEmail()) &&
+        resource.data.role == approvedRole(normalizedAuthEmail()) &&
+        request.resource.data.role == resource.data.role &&
+        request.resource.data.email == resource.data.email &&
+        request.resource.data.emailNormalized == resource.data.emailNormalized &&
+        request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly([
+            'displayName',
+            'photoURL',
+            'status',
+            'dept',
+            'batch',
+            'year',
+            'rollNo',
+            'mentorName',
+            'mentorEmail',
+            'mentorEmailNormalized',
+            'updatedAt',
+            'lastAuthAt'
+          ])
+      );
+      allow delete: if isAdmin();
+    }
+
+    match /students/{uid} {
+      allow read: if isOwner(uid) || isAdmin() || isAssignedFacultyForStudentData(resource.data);
 
       allow create: if isAdmin() || (
         isOwner(uid) &&
+        isApprovedSelf('student') &&
         request.resource.data.role == 'student' &&
-        request.resource.data.email == request.auth.token.email
+        request.resource.data.email is string &&
+        request.resource.data.email.lower() == normalizedAuthEmail() &&
+        request.resource.data.mentorEmailNormalized is string
       );
 
       allow update: if isAdmin() || (
         isOwner(uid) &&
+        studentAccountIsActive(uid) &&
         request.resource.data.diff(resource.data).affectedKeys()
-          .hasOnly(['streakDays', 'rpScore', 'color'])
-      );
+          .hasOnly([
+            'color',
+            'email',
+            'fullName',
+            'name',
+            'lastSeen',
+            'lastHeartbeatAt',
+            'presenceUpdatedAt',
+            'presenceState',
+            'isOnline',
+            'lastPresenceReason',
+            'updatedAt',
+            'loginCount',
+            'lastLoginAt',
+            'lastLoginAtIso',
+            'lastAuthEvent',
+            'passwordResetByAdmin',
+            'passwordResetMessage',
+            'forcePasswordChange'
+          ]) &&
+        request.resource.data.reward_points == resource.data.reward_points &&
+        request.resource.data.walletRP == resource.data.walletRP &&
+        request.resource.data.impact_points == resource.data.impact_points &&
+        request.resource.data.impactPoints == resource.data.impactPoints &&
+        request.resource.data.total_impact_points == resource.data.total_impact_points &&
+        request.resource.data.totalImpactPoints == resource.data.totalImpactPoints &&
+        request.resource.data.monthly_rp_earned == resource.data.monthly_rp_earned &&
+        request.resource.data.monthlyRpEarned == resource.data.monthlyRpEarned &&
+        request.resource.data.daily_scan_count == resource.data.daily_scan_count &&
+        request.resource.data.scansToday == resource.data.scansToday &&
+        request.resource.data.streakDays == resource.data.streakDays &&
+        request.resource.data.current_month == resource.data.current_month &&
+        request.resource.data.last_scan_date == resource.data.last_scan_date &&
+        request.resource.data.bin_scan_counts == resource.data.bin_scan_counts &&
+        request.resource.data.rpScore == resource.data.rpScore
+      ) || isStudentSelfScanUpdate(uid);
 
       allow delete: if isAdmin();
+
+      match /scannedBarcodes/{barcodeId} {
+        allow read, write: if false;
+      }
+
+      match /dailyBinUsage/{usageId} {
+        allow read: if isOwner(uid) || isAdmin();
+        allow create, update: if isOwner(uid)
+          && studentAccountIsActive(uid)
+          && !maintenanceIsActive()
+          && request.resource.data.keys().hasOnly([
+            'date',
+            'binId',
+            'binLabel',
+            'count',
+            'updatedAt'
+          ]);
+        allow delete: if false;
+      }
+    }
+
+    match /bins/{binId} {
+      allow read: if isSignedIn();
+      allow write: if false;
     }
 
     match /scans/{scanId} {
-      allow read: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
+      allow read: if (
+        isSignedIn() && (
+          resource.data.userId == request.auth.uid ||
+          resource.data.studentId == request.auth.uid
+        )
+      ) || isAdmin() || (
+        isFaculty() && (
+          (
+            resource.data.studentId is string &&
+            isAssignedFacultyForStudentUid(resource.data.studentId)
+          ) ||
+          (
+            resource.data.userId is string &&
+            isAssignedFacultyForStudentUid(resource.data.userId)
+          )
+        )
+      );
       allow create: if isSignedIn()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.keys().hasAll(['userId', 'barcode', 'points', 'scannedAt']);
+        && studentAccountIsActive(request.auth.uid)
+        && !maintenanceIsActive()
+        && !exists(/databases/$(database)/documents/scans/$(scanId))
+        && (
+          (
+            request.resource.data.studentId == request.auth.uid
+            && request.resource.data.userId == request.auth.uid
+            && request.resource.data.scannedBy == request.auth.uid
+            && request.resource.data.keys().hasOnly([
+              'code',
+              'barcode',
+              'barcodeId',
+              'studentId',
+              'userId',
+              'scannedBy',
+              'scannedAt',
+              'timestamp',
+              'date',
+              'currentMonth',
+              'binId',
+              'binName',
+              'binLabel',
+              'points',
+              'ipEarned',
+              'rpEarned',
+              'product_name',
+              'brand',
+              'category',
+              'packSize',
+              'mrp',
+              'expiryDate',
+              'recycleTip',
+              'notes',
+              'co2Saved'
+            ])
+          ) || (
+            request.resource.data.userId == request.auth.uid
+            && request.resource.data.binId is string
+            && request.resource.data.barcode is string
+            && request.resource.data.points is number
+            && request.resource.data.createdAt is timestamp
+            && request.resource.data.keys().hasOnly([
+              'binId',
+              'barcode',
+              'points',
+              'createdAt',
+              'userId'
+            ])
+          )
+        );
       allow update, delete: if false;
     }
 
-    match /claims/{claimId} {
-      allow read: if (isSignedIn() && resource.data.userId == request.auth.uid) || isAdmin();
-      allow create: if isSignedIn()
-        && request.resource.data.userId == request.auth.uid
-        && request.resource.data.keys().hasAll(['userId', 'rpClaimed', 'pointsDeducted', 'dateTime']);
-      allow update, delete: if false;
+    match /scannedBarcodes/{barcodeDateId} {
+      allow read, write: if false;
     }
 
     match /notifications/{notificationId} {
-      allow read, create, update, delete: if isAdmin();
+      allow read: if isSignedIn();
+      allow create, update, delete: if isAdmin();
+    }
+
+    match /notificationReads/{readId} {
+      allow read: if isAdmin() || (
+        isSignedIn() &&
+        resource.data.userId == request.auth.uid
+      );
+      allow create, update: if isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'userId',
+          'notificationId',
+          'readAt',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() || (
+        isSignedIn() &&
+        resource.data.userId == request.auth.uid
+      );
+    }
+
+    match /system/maintenance {
+      allow read: if isSignedIn();
+      allow write: if isAdmin();
+    }
+
+    match /rpAdjustments/{adjustmentId} {
+      allow read: if isAdmin();
+      allow write: if false;
+    }
+
+    match /adminAuditLogs/{logId} {
+      allow read: if isAdmin();
+      allow write: if false;
     }
 
     match /system/{docId} {
       allow read, write: if isAdmin();
+    }
+
+    match /authEvents/{eventId} {
+      allow create: if (
+        isSignedIn()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.keys().hasOnly([
+          'userId',
+          'email',
+          'fullName',
+          'type',
+          'role',
+          'createdAt',
+          'createdAtIso'
+        ])
+      ) || (
+        isAdmin()
+        && request.resource.data.keys().hasOnly([
+          'userId',
+          'email',
+          'fullName',
+          'type',
+          'createdAt',
+          'createdAtIso',
+          'triggeredBy',
+          'triggeredByEmail'
+        ])
+        && request.resource.data.triggeredBy == request.auth.uid
+        && request.resource.data.triggeredByEmail == request.auth.token.email
+      );
+      allow read: if isAdmin();
+      allow update, delete: if false;
     }
 
     match /{document=**} {

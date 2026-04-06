@@ -1,10 +1,12 @@
+import Constants from "expo-constants";
 import { Platform } from 'react-native';
 
-// Set EXPO_PUBLIC_API_URL in .env to your machine's IP (for Expo Go mobile)
-// e.g. EXPO_PUBLIC_API_URL=http://10.40.27.20:4000/api
-// For web development this defaults to localhost automatically.
-export const API_BASE_URL: string =
-    process.env.EXPO_PUBLIC_API_URL ||
-    (Platform.OS === 'web'
-        ? 'http://127.0.0.1:4000/api'
-        : 'http://10.10.180.232:4000/api'); // Updated LAN IP for Expo Go
+const extra = Constants.expoConfig?.extra ?? {};
+const configuredApiUrl =
+  String(extra.EXPO_PUBLIC_API_URL || "").trim();
+
+if (!configuredApiUrl) {
+  console.log("API URL missing");
+}
+
+export const API_BASE_URL: string = configuredApiUrl;

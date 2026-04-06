@@ -1,0 +1,28 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+    function isSignedIn() {
+      return request.auth != null &&
+        request.auth.token.email is string &&
+        request.auth.token.email.matches('.*@bitsathy\\.ac\\.in$');
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.email == "admin@bitsathy.ac.in";
+    }
+
+    match /users/{uid}/{fileName} {
+      allow read: if isOwner(uid) || isAdmin();
+      allow write: if isOwner(uid) && fileName == "profile.jpg";
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

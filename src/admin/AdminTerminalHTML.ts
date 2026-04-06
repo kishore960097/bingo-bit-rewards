@@ -19,7 +19,7 @@ export function getAdminHTML(): string {
   <div class="nav-item" onclick="nav('sync',this)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0114.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0020.49 15"/></svg>
     rp sync
-    <span class="nbadge" id="sync-badge">1</span>
+    <span class="nbadge" id="sync-badge">0</span>
   </div>
   <div class="nav-item" onclick="nav('notifications',this)">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg>
@@ -31,7 +31,7 @@ export function getAdminHTML(): string {
       <div id="sc-normal">
         <div class="sc-title"><span class="ldot"></span> system active</div>
         <div class="sc-sub" id="sc-normal-sub">calculating next maintenance...</div>
-        <button class="btn-rf" onclick="openM('overrides-modal');initMaintModal()">maintenance settings</button>
+        <button class="btn-rf" onclick="openM('overrides-modal');refreshMaintenanceUi()">maintenance settings</button>
       </div>
       <div id="sc-maint" style="display:none">
         <div style="font-size:12px;font-weight:800;color:#92400e;margin-bottom:3px;display:flex;align-items:center;gap:5px">
@@ -39,7 +39,7 @@ export function getAdminHTML(): string {
           maintenance on
         </div>
         <div id="sc-maint-reason" style="font-size:10.5px;color:#78350f;line-height:1.5;margin-bottom:10px"></div>
-        <button onclick="setMaintenance(false,null)" style="width:100%;background:#92400e;color:#fff;border:none;border-radius:8px;padding:7.5px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit">turn off now</button>
+        <button id="sidebar-maint-off-btn" onclick="disableMaintenanceNow()" style="width:100%;background:#92400e;color:#fff;border:none;border-radius:8px;padding:7.5px;font-size:11.5px;font-weight:700;cursor:pointer;font-family:inherit">turn off now</button>
       </div>
     </div>
     <button onclick="window.__adminSignOut&&window.__adminSignOut()" style="margin-top:10px;width:100%;background:transparent;border:1px solid var(--border);border-radius:9px;padding:8px;font-size:12px;font-weight:700;cursor:pointer;color:var(--sub);font-family:inherit;transition:all 0.18s" onmouseenter="this.style.background='var(--rbg)';this.style.color='var(--red)'" onmouseleave="this.style.background='transparent';this.style.color='var(--sub)'">sign out</button>
@@ -53,9 +53,11 @@ export function getAdminHTML(): string {
     <div class="ucap"><div class="uav">a</div><span class="uname">administrator</span></div>
     <div class="tbr">
       <div class="spill"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--dim)"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input placeholder="search..."></div>
+      <button class="reload-btn" data-admin-reload data-label-target=".reload-label" onclick="manualReload()"><span>↻</span><span class="reload-label">reload</span></button>
       <div class="ibtn" onclick="nav('notifications',document.querySelectorAll('.nav-item')[3])"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 01-3.46 0"/></svg></div>
     </div>
   </div>
+  <div id="reload-status" class="reload-status"></div>
   <div class="ph">
     <div class="ph-row"><h1>overview</h1><span class="dchip" id="today-chip"></span></div>
     <p>take control of the bingo system today.</p>
@@ -65,14 +67,14 @@ export function getAdminHTML(): string {
       <div class="card">
         <div class="chead"><span class="clbl">global rp pools</span><span class="cmenu" onclick="openM('rp-modal')">···</span></div>
         <div class="bign" id="total-rp-display">0<span class="bignu">k</span></div>
-        <div class="delta dup" style="margin-bottom:14px">↑ live from firebase</div>
+        <div class="delta dup" style="margin-bottom:14px">live from saved scan records</div>
         <div class="barsrow" id="rp-chart"></div>
       </div>
       <div class="card" style="padding:18px">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
           <span class="clbl" style="margin-bottom:0">login activity</span>
           <select id="hmap-month" onchange="buildHeatmap()" style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:3px 8px;font-size:10.5px;font-weight:700;color:var(--sub);outline:none;font-family:inherit;cursor:pointer">
-            <option value="3">March 2026</option><option value="2">February 2026</option><option value="1">January 2026</option><option value="12">December 2025</option>
+            <option value="">loading...</option>
           </select>
         </div>
         <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:3px">
@@ -84,16 +86,14 @@ export function getAdminHTML(): string {
       </div>
       <div class="card">
         <div class="chead"><span class="clbl" style="display:flex;align-items:center;gap:5px"><span class="pdot" style="color:var(--green)"></span>active alerts</span></div>
-        <div class="iitem"><div class="idot" style="background:var(--green)"></div><div class="itext">logins are higher than usual at 2 pm today.</div></div>
-        <div class="iitem"><div class="idot" style="background:var(--orange)"></div><div class="itext">barcode scans are 15% above normal speed.</div></div>
-        <div class="iitem"><div class="idot" style="background:var(--accent)"></div><div class="itext">all logs checked and verified today.</div></div>
+        <div id="alert-list"></div>
       </div>
     </div>
     <div class="g g3">
       <div class="card">
         <div class="chead"><span class="clbl">total students</span></div>
         <div class="bign" id="dash-total-students" style="cursor:pointer" onclick="nav('students',document.querySelectorAll('.nav-item')[1])">0</div>
-        <div class="delta dup" style="margin-bottom:14px">↑ live from firebase</div>
+        <div class="delta dup" style="margin-bottom:14px">live from student profiles</div>
         <div style="display:flex;gap:8px">
           <div onclick="nav('students',document.querySelectorAll('.nav-item')[1]);setTimeout(()=>setStudentFilter('active'),80)" style="flex:1;background:var(--gbg);border-radius:9px;padding:9px;text-align:center;cursor:pointer;transition:all 0.18s" onmouseenter="this.style.transform='scale(1.03)'" onmouseleave="this.style.transform=''">
             <div id="dash-active-count" style="font-size:18px;font-weight:800;color:var(--green)">0</div>
@@ -157,12 +157,15 @@ export function getAdminHTML(): string {
         <span onclick="setStudentFilter('all')" style="cursor:pointer;font-size:15px;line-height:1;color:var(--dim);margin-left:2px">×</span>
       </div>
       <div class="spill"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="color:var(--dim)"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><input placeholder="search students..." id="s-search" oninput="filterStudents(this.value)"></div>
-      <button class="btnp" onclick="openM('addstudent-modal')">+ add student</button>
+      <button class="reload-btn" data-admin-reload data-label-target=".reload-label" onclick="manualReload()"><span>↻</span><span class="reload-label">reload</span></button>
+      <button class="btnp btn-disabled" type="button" title="Student creation is disabled in client-only mode">+ add student unavailable</button>
     </div>
   </div>
   <div class="card" style="padding:0;overflow:hidden">
-    <table><thead><tr><th>student</th><th>rp score</th><th>status</th><th>last active</th><th>actions</th></tr></thead>
-    <tbody id="students-table"></tbody></table>
+    <div class="table-shell">
+      <table><thead><tr><th>student</th><th>rp score</th><th>presence</th><th>account</th><th>last active</th><th>actions</th></tr></thead>
+      <tbody id="students-table"></tbody></table>
+    </div>
   </div>
 </div>
 
@@ -193,11 +196,11 @@ export function getAdminHTML(): string {
         <div class="clbl" style="margin-bottom:9px">rp value</div>
         <input id="rp-value-input" type="number" min="1" class="rpfield" placeholder="e.g. 100">
       </div>
-      <button class="applybtn" onclick="applyPolicy()">⚡ apply policy</button>
+      <button id="apply-policy-btn" type="button" class="applybtn" onclick="applyPolicy()">⚡ apply policy</button>
     </div>
   </div>
   <div class="gsfoot">
-    <button class="gsbtn" onclick="runGlobalSync()"><span id="gsync-icon">🔄</span> run global sync</button>
+    <button type="button" class="gsbtn btn-disabled" title="Global RP sync is disabled in client-only mode"><span id="gsync-icon">🔄</span> run RP sync unavailable</button>
   </div>
 </div>
 
@@ -223,10 +226,10 @@ export function getAdminHTML(): string {
 <div class="moverlay" id="export-modal">
   <div class="modal">
     <h3>↑ export data</h3>
-    <p class="msub">choose a format to download all student records and rp data.</p>
-    <label class="mradiorow"><input type="radio" name="fmt" checked style="accent-color:var(--accent)"> json — full export</label>
-    <label class="mradiorow"><input type="radio" name="fmt" style="accent-color:var(--accent)"> csv — open in excel</label>
-    <div class="macts"><button class="btno" onclick="closeM('export-modal')">cancel</button><button class="btnp" onclick="closeM('export-modal');showToast('↑','export started','blue')">export</button></div>
+    <p class="msub">download a clean report file for excel, csv, or developer backup export.</p>
+    <label class="mradiorow"><input id="export-json" type="radio" name="fmt" checked style="accent-color:var(--accent)"> json — full export</label>
+    <label class="mradiorow"><input id="export-csv" type="radio" name="fmt" style="accent-color:var(--accent)"> csv — scan ledger export</label>
+    <div class="macts"><button class="btno" onclick="closeM('export-modal')">cancel</button><button class="btnp" onclick="exportData()">export</button></div>
   </div>
 </div>
 
@@ -235,14 +238,14 @@ export function getAdminHTML(): string {
     <h3>⚡ rp pools</h3>
     <p class="msub">view and manage rp across all active student pools.</p>
     <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:6px" id="rp-pools-list"></div>
-    <div class="macts"><button class="btno" onclick="closeM('rp-modal')">close</button><button class="btnp" onclick="closeM('rp-modal');showToast('⚡','pools redistributed!','blue')">redistribute</button></div>
+    <div class="macts"><button class="btno" onclick="closeM('rp-modal')">close</button><button class="btnp" onclick="closeM('rp-modal');nav('sync',document.querySelectorAll('.nav-item')[2])">open RP sync</button></div>
   </div>
 </div>
 
 <div class="moverlay" id="overrides-modal">
   <div class="modal" style="width:460px">
     <h3>⚙️ system settings</h3>
-    <p class="msub">manage maintenance mode and other system controls.</p>
+    <p class="msub">manage manual maintenance, the scheduled window, and saved system controls.</p>
     <div id="maint-box" style="border-radius:12px;border:1.5px solid var(--border);overflow:hidden;margin-bottom:10px">
       <div style="display:flex;justify-content:space-between;align-items:center;padding:13px 15px;background:var(--bg)">
         <div>
@@ -252,33 +255,79 @@ export function getAdminHTML(): string {
         <div id="maint-tsw" class="tsw" onclick="toggleMaintenance()"><div class="tsw-dot"></div></div>
       </div>
       <div id="maint-info-box" style="display:none;padding:12px 15px;background:rgba(217,119,0,0.06);border-top:1px solid rgba(217,119,0,0.15)">
-        <div style="font-size:11.5px;font-weight:700;color:var(--orange);margin-bottom:4px">🕐 active right now</div>
+        <div style="font-size:11.5px;font-weight:700;color:var(--orange);margin-bottom:4px">active right now</div>
         <div id="maint-info-text" style="font-size:11px;color:var(--sub);line-height:1.6"></div>
       </div>
     </div>
     <div style="background:rgba(0,85,204,0.05);border:1px solid rgba(0,85,204,0.12);border-radius:10px;padding:12px 14px;margin-bottom:10px">
-      <div style="font-size:11.5px;font-weight:700;color:var(--accent);margin-bottom:5px">📅 automatic sunday schedule</div>
-      <div style="font-size:11px;color:var(--sub);line-height:1.7">every sunday, maintenance turns <b>on at 12:00 AM</b> and <b>off at 6:00 AM</b>.</div>
-      <div id="next-sunday-info" style="font-size:11px;font-weight:700;color:var(--accent);margin-top:7px"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px">
+        <div>
+          <div style="font-size:11.5px;font-weight:700;color:var(--accent);margin-bottom:3px">scheduled maintenance window</div>
+          <div style="font-size:10.5px;color:var(--dim);line-height:1.5">when enabled, students are blocked only during the saved start and end time</div>
+        </div>
+        <div id="maint-auto-toggle" class="tsw" onclick="toggleScheduleMaintenance()"><div class="tsw-dot"></div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px"><input class="minput" id="maint-date" type="date" style="margin-bottom:0"><input class="minput" id="maint-message" type="text" placeholder="maintenance message" style="margin-bottom:0"><input class="minput" id="maint-start" type="time" style="margin-bottom:0"><input class="minput" id="maint-end" type="time" style="margin-bottom:0"></div><div id="maint-schedule-summary" style="font-size:11px;color:var(--sub);line-height:1.7">No maintenance window scheduled yet.</div>
+      <div id="next-window-info" style="font-size:11px;font-weight:700;color:var(--accent);margin-top:7px"></div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;background:var(--bg);border-radius:9px;padding:12px 14px;margin-bottom:6px">
-      <div><div style="font-size:12.5px;font-weight:600">❄️ rp freeze</div><div style="font-size:10.5px;color:var(--dim);margin-top:2px">stop all rp from being earned or removed</div></div>
-      <div class="tsw" onclick="toggleSw(this);showToast('❄️','rp freeze toggled','blue')"><div class="tsw-dot"></div></div>
+      <div><div style="font-size:12.5px;font-weight:600">RP freeze</div><div style="font-size:10.5px;color:var(--dim);margin-top:2px">pause automatic RP earning during maintenance if needed</div></div>
+      <div id="rp-freeze-toggle" class="tsw" onclick="toggleRpFreeze()"><div class="tsw-dot"></div></div>
     </div>
-    <div class="macts"><button class="btno" onclick="closeM('overrides-modal')">close</button><button class="btnp" onclick="closeM('overrides-modal');showToast('✓','settings saved','green')">save</button></div>
+    <div class="mdivider"></div>
+    <div class="msect">student access hours</div>
+    <div style="background:rgba(0,0,0,0.03);border:1px solid var(--border);border-radius:12px;padding:13px 14px">
+      <div style="font-size:12.5px;font-weight:700;color:var(--text);margin-bottom:4px">fixed student schedule</div>
+      <div style="font-size:11px;color:var(--sub);line-height:1.7">
+        students can use the app only from 08:40 AM to 04:30 PM, Monday to Saturday.
+        Sunday is fully closed.
+      </div>
+      <div style="font-size:11px;color:var(--accent);font-weight:700;margin-top:8px">
+        this runs automatically in addition to the specific maintenance window above.
+      </div>
+    </div>
+    <div class="macts"><button class="btno" onclick="closeM('overrides-modal')">close</button><button class="btnp" onclick="saveSystemSettings()">save</button></div>
   </div>
 </div>
 
 <div class="moverlay" id="addstudent-modal">
   <div class="modal">
     <h3>+ add student</h3>
-    <p class="msub">fill in the details to enroll a new student into the bingo system.</p>
+    <p class="msub">fill in the details to enroll a new student into the bingo system and create their login.</p>
     <input class="minput" id="as-name" placeholder="full name" type="text">
     <input class="minput" id="as-email" placeholder="email address" type="email">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <input class="minput" id="as-dept" placeholder="department" type="text">
-      <input class="minput" id="as-year" placeholder="year (y1–y4)" type="text">
+    <input class="minput" id="as-rollno" placeholder="roll number / student code (optional)" type="text">
+    <div style="display:flex;gap:8px">
+      <select class="minput" id="as-dept" style="cursor:pointer">
+        <option value="" disabled selected>department</option>
+        <option value="CSE">CSE</option>
+        <option value="IT">IT</option>
+        <option value="ECE">ECE</option>
+        <option value="EEE">EEE</option>
+        <option value="MECH">MECH</option>
+        <option value="CIVIL">CIVIL</option>
+        <option value="AI&DS">AI&DS</option>
+        <option value="AI&ML">AI&ML</option>
+        <option value="BT">BT</option>
+        <option value="CT">CT</option>
+        <option value="FD">FD</option>
+        <option value="FT">FT</option>
+        <option value="ISE">ISE</option>
+        <option value="CSBS">CSBS</option>
+        <option value="CSD">CSD</option>
+        <option value="EIE">EIE</option>
+        <option value="BM">BM</option>
+        <option value="AG">AG</option>
+      </select>
+      <select class="minput" id="as-year" style="cursor:pointer">
+        <option value="" disabled selected>year</option>
+        <option value="1">Year 1</option>
+        <option value="2">Year 2</option>
+        <option value="3">Year 3</option>
+        <option value="4">Year 4</option>
+      </select>
     </div>
+    <input class="minput" id="as-password" placeholder="temporary password (min 6 chars)" type="password">
     <input class="minput" id="as-rp" placeholder="starting rp (e.g. 500)" type="number">
     <div class="macts"><button class="btno" onclick="closeM('addstudent-modal')">cancel</button><button class="btnp" onclick="addStudentAction()">add student</button></div>
   </div>
@@ -298,9 +347,16 @@ export function getAdminHTML(): string {
     <div class="msect">student info</div>
     <div id="vm-info"></div>
     <div class="mdivider"></div>
+    <div class="msect">bin usage</div>
+    <div id="vm-bin-usage"></div>
+    <div class="mdivider"></div>
     <div class="msect">rp activity this period</div>
     <div class="barsrow" id="vm-bars" style="height:60px;margin-bottom:6px"></div>
     <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--dim);font-weight:600"><span>week 1</span><span>week 2</span><span>week 3</span><span>week 4</span></div>
+    <div class="mdivider"></div>
+    <div class="msect">month-wise RP</div>
+    <div class="barsrow" id="vm-month-bars" style="height:84px;margin-bottom:6px"></div>
+    <div style="display:flex;justify-content:space-between;font-size:9px;color:var(--dim);font-weight:600;gap:6px;flex-wrap:wrap"><span>Jan</span><span>Feb</span><span>Mar</span><span>Apr</span><span>May</span><span>Jun</span><span>Jul</span><span>Aug</span><span>Sep</span><span>Oct</span><span>Nov</span><span>Dec</span></div>
     <div class="mdivider"></div>
     <div class="msect">student barcode</div>
     <div id="vm-barcode" class="barcode-wrap"></div>
@@ -318,17 +374,60 @@ export function getAdminHTML(): string {
     <p class="msub" id="em-sub">update student details or reset their login.</p>
     <input class="minput" id="em-name" placeholder="full name">
     <input class="minput" id="em-email" placeholder="email address" type="email">
+    <input class="minput" id="em-rollno" placeholder="roll number / student code" type="text">
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <input class="minput" id="em-dept" placeholder="department">
-      <input class="minput" id="em-year" placeholder="year">
+      <select class="minput" id="em-dept" style="cursor:pointer">
+        <option value="CSE">CSE</option>
+        <option value="IT">IT</option>
+        <option value="ECE">ECE</option>
+        <option value="EEE">EEE</option>
+        <option value="MECH">MECH</option>
+        <option value="CIVIL">CIVIL</option>
+        <option value="AI&DS">AI&DS</option>
+        <option value="AI&ML">AI&ML</option>
+        <option value="BT">BT</option>
+        <option value="CT">CT</option>
+        <option value="FD">FD</option>
+        <option value="FT">FT</option>
+        <option value="ISE">ISE</option>
+        <option value="CSBS">CSBS</option>
+        <option value="CSD">CSD</option>
+        <option value="EIE">EIE</option>
+        <option value="BM">BM</option>
+        <option value="AG">AG</option>
+      </select>
+      <select class="minput" id="em-year" style="cursor:pointer">
+        <option value="1">Year 1</option>
+        <option value="2">Year 2</option>
+        <option value="3">Year 3</option>
+        <option value="4">Year 4</option>
+      </select>
     </div>
     <div class="mdivider"></div>
     <div class="msect" style="margin-bottom:10px">🔐 reset app password</div>
     <p style="font-size:11.5px;color:var(--sub);line-height:1.6;margin-bottom:10px">if this student forgot their password, you can set a new one for them here. they can change it after logging in.</p>
+    <div class="msect" style="margin-bottom:10px">wallet adjustment</div>
+    <p style="font-size:11.5px;color:var(--sub);line-height:1.6;margin-bottom:10px">use a positive number to increase RP or a negative number to decrease RP. negative balances are allowed.</p>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      <input class="minput" id="em-rp-delta" placeholder="RP delta, e.g. -100" type="number">
+      <input class="minput" id="em-rp-reason" placeholder="reason for RP change" type="text">
+    </div>
+    <div class="mdivider"></div>
     <input class="minput" id="em-newpass" placeholder="new password" type="password">
     <input class="minput" id="em-confirmpass" placeholder="confirm new password" type="password">
     <div style="background:var(--obg);border:1px solid rgba(224,128,0,0.2);border-radius:9px;padding:10px 12px;font-size:11.5px;color:var(--orange);font-weight:600;margin-bottom:4px">⚠ the student will be asked to change this password when they next log in.</div>
     <div class="macts"><button class="btno" onclick="closeM('edit-modal')">cancel</button><button class="btnp" onclick="saveEdit()">save changes</button></div>
+  </div>
+</div>
+
+<div class="moverlay" id="status-confirm-modal">
+  <div class="modal" style="width:400px">
+    <h3 id="status-confirm-title">Mark student as inactive?</h3>
+    <p class="msub" id="status-confirm-body">This student will be signed out and blocked from the mobile app until reactivated.</p>
+    <div class="macts">
+      <button class="btno" onclick="closeStatusConfirmModal()">cancel</button>
+      <button class="btnp" id="status-confirm-btn" onclick="confirmStatusChange()" style="background:var(--red)">confirm inactive</button>
+    </div>
   </div>
 </div>
 

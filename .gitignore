@@ -6,11 +6,16 @@ node_modules/
 dist/
 web-build/
 expo-env.d.ts
+.firebase-config/
+backend/lib/
 
 # Native Build Outputs (Crucial)
 android/build/
 android/app/build/
 android/.gradle/
+android/app/src/main/assets/
+android/app/src/main/res/raw/node_modules_*
+android/app/src/main/res/drawable-*/node_modules_*
 ios/build/
 .kotlin/
 
@@ -39,10 +44,8 @@ Thumbs.db
 
 # Local Environment Variables
 .env
-.env.local
-.env*.local
-.env.development
-.env.production
+.env.*
+!.env.example
 
 # TypeScript
 *.tsbuildinfo

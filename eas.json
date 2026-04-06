@@ -9,21 +9,25 @@
       "distribution": "internal",
       "env": {
         "EXPO_PUBLIC_ENV": "local",
-        "EXPO_PUBLIC_API_URL": "http://10.130.17.84:4000/api"
+        "EXPO_PUBLIC_API_URL": "https://bingo-bit-api.onrender.com/api"
       }
     },
     "preview": {
+      "developmentClient": false,
       "distribution": "internal",
       "android": {
         "buildType": "apk"
       },
       "env": {
         "EXPO_PUBLIC_ENV": "device",
-        "EXPO_PUBLIC_API_URL": "http://10.157.208.72:5000/api"
+        "EXPO_PUBLIC_API_URL": "https://bingo-bit-api.onrender.com/api"
       }
     },
     "production": {
       "autoIncrement": true,
+      "android": {
+        "buildType": "apk"
+      },
       "env": {
         "EXPO_PUBLIC_ENV": "production",
         "EXPO_PUBLIC_API_URL": "https://bingo-bit-api.onrender.com/api"

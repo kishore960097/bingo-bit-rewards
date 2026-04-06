@@ -42,7 +42,11 @@ export async function saveIdentityDetails(details: IdentityDetails) {
     await AsyncStorage.setItem(IDENTITY_KEY, JSON.stringify(details));
 }
 
-/** Load identity details — merges with auth user defaults if identity not yet saved */
+export async function clearStoredIdentity(): Promise<void> {
+    await AsyncStorage.multiRemove([AUTH_USER_KEY, IDENTITY_KEY]);
+}
+
+/** Load identity details - merges with auth user defaults if identity not yet saved */
 export async function loadIdentityDetails(): Promise<IdentityDetails> {
     const raw = await AsyncStorage.getItem(IDENTITY_KEY);
     const authUser = await loadAuthUser();

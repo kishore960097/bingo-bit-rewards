@@ -1,4 +1,9 @@
-import { ToastAndroid, Platform, Alert } from 'react-native';
+import { Platform, Alert } from 'react-native';
+
+type ToastType = 'success' | 'error' | 'info';
+type ToastPayload = { message: string; type: ToastType };
+
+const listeners = new Set<(payload: ToastPayload) => void>();
 
 function showWebToast(message: string, type: string) {
   if (typeof document === 'undefined') return;
@@ -26,12 +31,24 @@ function showWebToast(message: string, type: string) {
   setTimeout(() => el?.remove(), 2400);
 }
 
-export const showToast = (message: string, type: 'success' | 'error' | 'info' = 'info') => {
-  if (Platform.OS === 'android') {
-    ToastAndroid.show(message, ToastAndroid.SHORT);
-  } else if (Platform.OS === 'web') {
+function emitToast(message: string, type: ToastType) {
+  listeners.forEach((listener) => listener({ message, type }));
+}
+
+export function subscribeToast(listener: (payload: ToastPayload) => void) {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+}
+
+export const showToast = (message: string, type: ToastType = 'info') => {
+  if (Platform.OS === 'web') {
     showWebToast(message, type);
   } else {
-    Alert.alert(type.toUpperCase(), message);
+    emitToast(message, type);
+    if (!listeners.size) {
+      Alert.alert(type.toUpperCase(), message);
+    }
   }
 };
